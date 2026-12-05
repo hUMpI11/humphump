@@ -1,3 +1,4 @@
+import { formatDe } from './format';
 import { err, finiteResult, ok, requireNonNegative, requirePositive, type Result } from './result';
 
 /**
@@ -59,14 +60,14 @@ export function valveAuthority(dpValveOpen: number, dpRest: number): Result<Auth
     return ok({
       a,
       rating: 'zu-niedrig',
-      hint: `Faustregel: a < ${AUTHORITY_LOW} – Regelverhalten oft schlecht, Ventil evtl. zu groß gewählt.`,
+      hint: `Faustregel: a < ${formatDe(AUTHORITY_LOW)} – Regelverhalten oft schlecht, Ventil evtl. zu groß gewählt.`,
     });
   }
   if (a > AUTHORITY_HIGH) {
     return ok({
       a,
       rating: 'hoch',
-      hint: `Faustregel: a > ${AUTHORITY_HIGH} – gute Regelbarkeit, aber Ventil-Druckverlust ggf. unnötig hoch.`,
+      hint: `Faustregel: a > ${formatDe(AUTHORITY_HIGH)} – gute Regelbarkeit, aber Ventil-Druckverlust ggf. unnötig hoch.`,
     });
   }
   return ok({ a, rating: 'ok', hint: null });

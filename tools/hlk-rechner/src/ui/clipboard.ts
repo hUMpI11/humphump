@@ -8,8 +8,10 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     /* weiter mit Fallback */
   }
+  const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  let ta: HTMLTextAreaElement | null = null;
   try {
-    const ta = document.createElement('textarea');
+    ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
@@ -19,9 +21,11 @@ export async function copyText(text: string): Promise<boolean> {
     ta.select();
     ta.setSelectionRange(0, text.length);
     const done = document.execCommand('copy');
-    ta.remove();
     return done;
   } catch {
     return false;
+  } finally {
+    ta?.remove();
+    previous?.focus({ preventScroll: true });
   }
 }

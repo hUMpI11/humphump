@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { formatDe, formatSig, parseDe } from './format';
+import { ambiguousMessage, classifyNumberInput, formatDe, formatSig, parseDe } from './format';
 
 describe('parseDe', () => {
   const good: [string, number][] = [
     ['1.234,5', 1234.5],
     ['1,5', 1.5],
     ['1.5', 1.5],
-    ['1.234', 1.234],
+    ['1.2345', 1.2345],
+    ['1.25', 1.25],
+    ['1.23', 1.23],
+    ['1.2', 1.2],
+    ['1234.567', 1234.567],
+    ['1,234', 1.234],
+    ['1,000', 1],
+    ['1000', 1000],
+    ['0.5', 0.5],
     ['1.234.567', 1234567],
     ['1.234.567,89', 1234567.89],
     ['  42 ', 42],
@@ -33,6 +41,28 @@ describe('parseDe', () => {
   });
   it('riesige Zahl -> null statt Infinity', () => {
     expect(parseDe('9'.repeat(400))).toBeNull();
+  });
+});
+
+describe('Mehrdeutigkeit „1.234“', () => {
+  const ambiguous = ['1.234', '1.000', '0.500', '12.345', '123.456', '-1.234', '+1.000', ' 1.234 ', '1 .234'];
+  it.each(ambiguous)('"%s" ist mehrdeutig, nicht still gelesen', (input) => {
+    expect(classifyNumberInput(input)).toMatchObject({ ok: false, reason: 'ambiguous' });
+    expect(parseDe(input)).toBeNull();
+  });
+  it('Grenzfälle sind NICHT mehrdeutig', () => {
+    for (const x of ['1.5', '1.25', '1.2345', '1234.567', '1.234.567', '1,5', '1.234,5', '1,234', '.234', '1.23']) {
+      expect(classifyNumberInput(x).ok).toBe(true);
+    }
+    expect(classifyNumberInput('1.2.3')).toEqual({ ok: false, reason: 'invalid' });
+  });
+  it('liefert den Text für die Meldung', () => {
+    expect(classifyNumberInput(' 1.234 ')).toEqual({ ok: false, reason: 'ambiguous', text: '1.234' });
+    expect(classifyNumberInput('−1.000')).toEqual({ ok: false, reason: 'ambiguous', text: '-1.000' });
+  });
+  it('Meldungstext', () => {
+    expect(ambiguousMessage('1.234')).toBe('Mehrdeutig: ‚1.234‘ – bitte mit Komma (1,234) oder ohne Punkt (1234) schreiben.');
+    expect(ambiguousMessage('-1.000')).toBe('Mehrdeutig: ‚-1.000‘ – bitte mit Komma (-1,000) oder ohne Punkt (-1000) schreiben.');
   });
 });
 

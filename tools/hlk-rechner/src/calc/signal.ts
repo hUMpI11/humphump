@@ -1,3 +1,4 @@
+import { formatDe } from './format';
 import { err, finiteResult, ok, requireFinite, type Result } from './result';
 
 /**
@@ -45,9 +46,9 @@ export function signalToValue(type: SignalType, signal: number, min: number, max
   if (!r.ok) return r;
   let warning: string | null = null;
   if (type === '4-20mA' && (signal < FAULT_LOW_MA || signal > FAULT_HIGH_MA)) {
-    warning = `Drahtbruch/Kurzschluss möglich (Signal < ${FAULT_LOW_MA} mA oder > ${FAULT_HIGH_MA} mA)`;
+    warning = `Drahtbruch/Kurzschluss möglich (Signal < ${formatDe(FAULT_LOW_MA)} mA oder > ${formatDe(FAULT_HIGH_MA)} mA)`;
   } else if (signal < s.lo || signal > s.hi) {
-    warning = `Signal außerhalb des Nennbereichs ${s.lo}–${s.hi} ${s.unit}`;
+    warning = `Signal außerhalb des Nennbereichs ${formatDe(s.lo)}–${formatDe(s.hi)} ${s.unit}`;
   }
   return ok({ value: r.value, warning });
 }

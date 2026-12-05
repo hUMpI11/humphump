@@ -1,4 +1,4 @@
-import { sanitizeState, type CalcDef, type CalcState, defaultState } from './model';
+import { sanitizeState, serializableState, type CalcDef, type CalcState, defaultState } from './model';
 
 const key = (id: string) => `hlk-rechner:v1:${id}`;
 
@@ -15,7 +15,7 @@ export function loadState(def: CalcDef): CalcState {
 
 export function saveState(def: CalcDef, st: CalcState): void {
   try {
-    window.localStorage.setItem(key(def.id), JSON.stringify(st));
+    window.localStorage.setItem(key(def.id), JSON.stringify(serializableState(st)));
   } catch {
     /* Speicher voll oder gesperrt: App läuft ohne Merken weiter */
   }

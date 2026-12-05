@@ -1,3 +1,4 @@
+import { formatDe } from './format';
 import { err, finiteResult, requireFinite, type Result } from './result';
 
 /**
@@ -29,7 +30,7 @@ export function pt1000Resistance(tempC: number): Result<number> {
   const e = requireFinite({ Temperatur: tempC });
   if (e) return err(e);
   if (tempC < PT_T_MIN || tempC > PT_T_MAX) {
-    return err(`Temperatur außerhalb des Bereichs ${PT_T_MIN} … ${PT_T_MAX} °C`);
+    return err(`Temperatur außerhalb des Bereichs ${formatDe(PT_T_MIN)} … ${formatDe(PT_T_MAX)} °C`);
   }
   return finiteResult(rawResistance(tempC));
 }
@@ -43,7 +44,7 @@ export function pt1000Temperature(ohm: number): Result<number> {
   const e = requireFinite({ Widerstand: ohm });
   if (e) return err(e);
   if (ohm < PT_R_MIN || ohm > PT_R_MAX) {
-    return err(`Widerstand außerhalb des Bereichs ${PT_R_MIN.toFixed(2)} … ${PT_R_MAX.toFixed(2)} Ω`);
+    return err(`Widerstand außerhalb des Bereichs ${formatDe(PT_R_MIN, 2)} … ${formatDe(PT_R_MAX, 2)} Ω`);
   }
   if (ohm >= PT_R0) {
     const disc = PT_A * PT_A - 4 * PT_B * (1 - ohm / PT_R0);

@@ -2,7 +2,7 @@
  * Reines Anzeigemodell: Eingabetexte -> Bibliotheksaufruf -> ViewModel.
  * Kein DOM, kein localStorage. Alles hier ist ohne Browser testbar.
  */
-import { formatDe, parseDe } from '../calc/format';
+import { ambiguousMessage, classifyNumberInput, formatDe } from '../calc/format';
 import type { Result } from '../calc/result';
 
 export type Choices = Record<string, string>;
@@ -83,7 +83,9 @@ export function defaultState(def: CalcDef): CalcState {
   return { mode: def.modes[0].id, choices, values: {} };
 }
 
-const SAFE_TEXT = /^[0-9.,+\-−\s ]{0,24}$/;
+/** Maximale Länge eines gespeicherten Feldwerts (Lade- und Speichergrenze). */
+export const MAX_FIELD_TEXT = 24;
+const SAFE_TEXT = new RegExp(`^[0-9.,+\\-−\\s ]{0,${MAX_FIELD_TEXT}}$`);
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 /** Prüft Daten aus dem Speicher; alles Unbekannte oder Kaputte wird verworfen (nie ausgewertet). */
@@ -110,9 +112,16 @@ export function sanitizeState(def: CalcDef, raw: unknown): CalcState {
   return st;
 }
 
-/** Bibliotheksmeldungen nutzen teils Punkt-Dezimalzeichen („0.3“); für die Anzeige wird das Komma gesetzt. */
-export function localizeDecimals(msg: string): string {
-  return msg.replace(/(\d)\.(\d)/g, '$1,$2');
+/**
+ * Zustand für den Speicher: nur Feldwerte, die beim Laden wieder akzeptiert würden
+ * (gleiche Prüfung wie sanitizeState, max. 24 Zeichen). Alles andere wird nicht gespeichert.
+ */
+export function serializableState(st: CalcState): CalcState {
+  const values: Record<string, string> = {};
+  for (const [k, v] of Object.entries(st.values)) {
+    if (typeof v === 'string' && SAFE_TEXT.test(v)) values[k] = v;
+  }
+  return { mode: st.mode, choices: { ...st.choices }, values };
 }
 
 export type FieldStatus = 'empty' | 'ok' | 'invalid';
@@ -171,14 +180,20 @@ export function evaluate(def: CalcDef, state: CalcState): ViewModel {
       missing.push(labelOf(f, state.choices));
       continue;
     }
-    const n = parseDe(text);
-    if (n === null) {
+    const parsed = classifyNumberInput(text);
+    if (!parsed.ok && parsed.reason === 'ambiguous') {
+      // Mehrdeutig: nie still lesen. Sofort am Feld melden (nicht erst nach dem Verlassen), kein Ergebnis.
+      views.push({ id: f.id, status: 'invalid', note: null, error: ambiguousMessage(parsed.text), syntaxError: false });
+      invalid.push(labelOf(f, state.choices));
+      continue;
+    }
+    if (!parsed.ok) {
       views.push({ id: f.id, status: 'invalid', note: null, error: SYNTAX_ERROR, syntaxError: true });
       invalid.push(labelOf(f, state.choices));
       continue;
     }
-    values[f.id] = n;
-    views.push({ id: f.id, status: 'ok', note: readNote(text, n), error: null, syntaxError: false });
+    values[f.id] = parsed.value;
+    views.push({ id: f.id, status: 'ok', note: readNote(text, parsed.value), error: null, syntaxError: false });
   }
 
   if (invalid.length > 0) {
@@ -202,7 +217,7 @@ export function evaluate(def: CalcDef, state: CalcState): ViewModel {
     return { fields: views, result: { kind: 'error', message: 'Die Berechnung ist mit diesen Werten nicht möglich.' } };
   }
   if (!r.ok) {
-    const message = localizeDecimals(r.error);
+    const message = r.error;
     for (const f of fields) {
       if (matchesField(f, r.error)) {
         const v = views.find((x) => x.id === f.id);
@@ -218,7 +233,7 @@ export function evaluate(def: CalcDef, state: CalcState): ViewModel {
   const copyText = `${o.main.text}${o.main.unit ? ' ' + o.main.unit : ''}`;
   return {
     fields: views,
-    result: { kind: 'ok', main: o.main, extras: o.extras, warnings: o.warnings.map(localizeDecimals), copyText },
+    result: { kind: 'ok', main: o.main, extras: o.extras, warnings: o.warnings, copyText },
   };
 }
 
