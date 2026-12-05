@@ -24,6 +24,7 @@ Hier steht, was nur ein Mensch entscheiden oder erledigen kann (`CLAUDE.md`, Reg
 
 12. ~~Stunden im Bautagesbericht~~ – entschieden und umgesetzt: Der Knopf „Stunden vom Tag übernehmen“ kopiert die Einträge des Tages einmalig aus dem Stunden-Reiter in den Bericht. Der Stunden-Reiter wird dabei nicht verändert.
 13. **Abgerechnet-Kennzeichen und Geräteabgleich:** Der Abgleich entscheidet je Eintrag, nicht je Feld. Wird ein Eintrag auf einem Gerät als abgerechnet markiert und danach auf dem anderen Gerät (mit altem Stand) bearbeitet, geht die Markierung beim Zusammenführen verloren. Daher: erst abgleichen, dann abrechnen.
+14. **Ni1000-Fühler im HLK/MSR-Rechner (`tools/hlk-rechner`):** Bewusst nicht enthalten, weil die Varianten voneinander abweichen (z. B. DIN 43760 gegenüber Landis & Staefa LG-Ni1000 und weitere Hersteller-Tabellen) und keine Koeffizienten geraten werden. Zu entscheiden: Welche Ni1000-Variante wird gebraucht, und welche Quelle (Norm, Herstellerdatenblatt, Tabelle) gilt als Referenz?
 
 ## Manuelle Schritte
 
