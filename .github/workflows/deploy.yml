@@ -31,13 +31,9 @@ jobs:
       - run: npm test
       - run: npm run build
       # HLK/MSR-Rechner (eigenständiges Unterprojekt). Muss NACH dem Wurzel-Build laufen,
-      # weil dieser dist/ leert; die Ausgabe landet unter dist/rechner im Pages-Artefakt.
-      - run: npm ci --prefix tools/hlk-rechner
+      # weil dieser dist/ leert; build:rechner installiert, baut und kopiert nach dist/rechner.
+      - run: npm run build:rechner
       - run: npm test --prefix tools/hlk-rechner
-      - run: npm run build --prefix tools/hlk-rechner
-      - run: |
-          mkdir -p dist/rechner
-          cp -R tools/hlk-rechner/dist/. dist/rechner/
       # Browser-Tests gegen den gebauten Stand (Playwright startet vite preview selbst).
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

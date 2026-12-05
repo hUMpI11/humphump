@@ -14,6 +14,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      // Der HLK/MSR-Rechner liegt unter ./rechner/ (eigener SW, eigener Scope). Ohne Denylist würde
+      // dieser SW die Navigation dorthin abfangen und die Baustellen-index.html ausliefern.
+      workbox: { navigateFallbackDenylist: [/\/rechner\//] },
       manifest: {
         name: 'Baustellenbuch',
         short_name: 'Baustelle',

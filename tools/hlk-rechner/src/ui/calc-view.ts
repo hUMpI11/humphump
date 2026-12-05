@@ -9,7 +9,9 @@ let uid = 0;
 /** Segmentierter Umschalter (Radio-Gruppe: Pfeiltasten und Tab funktionieren nativ). */
 function segmented(legend: string, name: string, options: { value: string; label: string }[], current: string, onChange: (v: string) => void): HTMLElement {
   const set = h('fieldset', { class: 'segmented' }, h('legend', {}, legend));
-  const grid = h('div', { class: 'seg-grid', style: `--cols:${Math.min(options.length, 4)}` });
+  const grid = h('div', { class: 'seg-grid' });
+  // Per CSSOM statt style-Attribut: erlaubt eine CSP ohne 'unsafe-inline' für Styles.
+  grid.style.setProperty('--cols', String(Math.min(options.length, 4)));
   for (const o of options) {
     const id = `${name}-${o.value}`;
     const input = h('input', { type: 'radio', name, id, value: o.value, checked: o.value === current });

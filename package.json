@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:rechner": "npm ci --prefix tools/hlk-rechner && npm run build --prefix tools/hlk-rechner && node -e \"require('fs').cpSync('tools/hlk-rechner/dist','dist/rechner',{recursive:true})\"",
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test --trace off"
