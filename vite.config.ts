@@ -1,14 +1,28 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
 // base './' => die App läuft unter jedem Pfad (z. B. GitHub Pages /repo-name/).
+function baustand(): string {
+  const sha = (process.env.GITHUB_SHA ?? '').slice(0, 7) || (() => {
+    try {
+      return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    } catch {
+      return 'lokal';
+    }
+  })();
+  const datum = new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `${datum} (${sha})`;
+}
+
 export default defineConfig({
   base: './',
   // Unit-Tests liegen neben dem Code; e2e/ gehört Playwright.
   test: { include: ['src/**/*.test.ts'] },
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // Version mit Baustand, damit man in den Einstellungen sieht, ob ein Update angekommen ist.
+  define: { __APP_VERSION__: JSON.stringify(`${pkg.version} · Stand ${baustand()}`) },
   plugins: [
     react(),
     VitePWA({
