@@ -31,3 +31,10 @@ Kopfzeile (`.header`: Large Title auf der Startseite, sonst schlanke Navigations
 
 ## Die Safari-Falle
 Safari auf dem iPhone beschneidet `position: fixed`-Elemente, die in einem scrollbaren Bereich (`overflow: auto`, `.scroll`) stecken, auf diesen Bereich. Formulare lagen dadurch unter Kopfzeile und Tab-Leiste, „Speichern“ war nicht erreichbar. Deshalb hängen `Sheet` (`ui.tsx`) und das Unterschriftsfeld (`SignaturePad.tsx`) per Portal direkt an `<body>`; `e2e/design.spec.ts` prüft das. Daraus folgt: nichts Neues mit `fixed`/`sticky` in Scrollbereichen, kein `-webkit-overflow-scrolling`.
+
+## Unscharfer Titel unter der Statusleiste (iOS, installierte App)
+
+Am iPhone legt iOS bei Web-Apps vom Home-Bildschirm einen weichgezeichneten Streifen unter die Statusleiste. Dabei beginnt der Inhalt bereits unterhalb der Statusleiste, `env(safe-area-inset-top)` ist **0** (am Gerät gemessen, iOS-Stand Dezember 2026). Ein Abstand, der an die Safe-Area gekoppelt ist, hilft deshalb nicht.
+
+Lösung: Im Modus `display-mode: standalone` setzt `--sat-luft` einen festen Zusatzabstand von 1,5 rem über Kopfzeile, Formular-Kopf, Skizzen-Editor und Unterschrift. Am Gerät bestätigt: Titel scharf. Die Diagnosezeile in den Einstellungen zeigt Modus, Einrückung und Zusatzabstand – bei künftigen iOS-Änderungen dort zuerst nachsehen.
+
