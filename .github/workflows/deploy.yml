@@ -24,9 +24,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/hlk-rechner/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # HLK/MSR-Rechner (eigenständiges Unterprojekt). Muss NACH dem Wurzel-Build laufen,
+      # weil dieser dist/ leert; build:rechner installiert, baut und kopiert nach dist/rechner.
+      - run: npm run build:rechner
+      - run: npm test --prefix tools/hlk-rechner
       # Browser-Tests gegen den gebauten Stand (Playwright startet vite preview selbst).
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
