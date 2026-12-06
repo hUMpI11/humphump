@@ -215,3 +215,17 @@ describe('Euro-Beträge', () => {
     expect(fmtEuro(0).replace(/\s/g, ' ')).toBe('0,00 €');
   });
 });
+
+describe('Euro-Beträge: Grenzen und Tausenderpunkte', () => {
+  it('lehnt falsch gesetzte Tausenderpunkte ab statt sie falsch zu lesen', () => {
+    expect(parseEuroCent('1.23,45')).toBeNaN();
+    expect(parseEuroCent('1,5.0')).toBeNaN();
+    expect(parseEuroCent('12.345,60')).toBe(1234560);
+  });
+  it('beachtet die Obergrenze', () => {
+    expect(parseEuroCent('1000000')).toBe(100_000_000);
+    expect(parseEuroCent('1000000,01')).toBeNaN();
+    expect(parseEuroCent('450000', 10_000_000)).toBeNaN();
+    expect(parseEuroCent('45', 10_000_000)).toBe(4500);
+  });
+});

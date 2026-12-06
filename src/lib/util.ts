@@ -211,13 +211,22 @@ export function sumMaterial(list: { bezeichnung: string; einheit: string; menge:
  * Liest einen Euro-Betrag wie „105“, „45,50“, „1.234,56“ oder „12.5“ und liefert ganze Cent.
  * NaN bei leerer oder ungültiger Eingabe und bei negativen Beträgen.
  */
-export function parseEuroCent(s: string): number {
+/** Obergrenzen für Beträge – dieselben gelten beim Einspielen (src/sync/validate.ts). */
+export const MAX_BETRAG_CENT = 100_000_000; // 1 Mio. €
+export const MAX_STUNDENSATZ_CENT = 10_000_000; // 100.000 €/h
+
+export function parseEuroCent(s: string, maxCent = MAX_BETRAG_CENT): number {
   let t = s.trim().replace(/\s|€/g, '');
   if (!t) return NaN;
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  if (t.includes(',')) {
+    // Tausenderpunkte nur an der richtigen Stelle („1.234,56“), sonst lieber ablehnen als falsch lesen („1.23,45“).
+    if (t.includes('.') && !/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) return NaN;
+    t = t.replace(/\./g, '').replace(',', '.');
+  }
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
-  return Math.round(Number(t) * 100);
+  const cent = Math.round(Number(t) * 100);
+  return cent <= maxCent ? cent : NaN;
 }
 
 /** Cent als Euro-Betrag mit deutscher Schreibweise, z. B. „1.234,56 €“. */

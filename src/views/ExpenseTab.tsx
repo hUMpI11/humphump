@@ -145,7 +145,11 @@ function ExpenseForm({ project, draft, onClose }: { project: Project; draft: Dra
       const data = { datum, bezeichnung: bezeichnung.trim(), betragCent: cent, art, lieferant: lieferant.trim(), regie, abgerechnet, beleg: beleg.art !== 'keiner' };
       try {
         await db.transaction('rw', db.expenses, db.blobs, async () => {
-          if (draft.id) await db.expenses.update(id, { ...data, updatedAt: now });
+          // Inzwischen anderswo gelöscht (z. B. durch Einspielen)? Dann nichts schreiben, auch keinen Beleg.
+          if (draft.id) {
+            if (!(await db.expenses.get(id))) throw new Error('weg');
+            await db.expenses.update(id, { ...data, updatedAt: now });
+          }
           else await db.expenses.add({ ...data, id, projectId: project.id, createdAt: now, updatedAt: now });
           if (beleg.art === 'neu') await db.blobs.put({ id: `${id}:beleg`, projectId: project.id, data: beleg.data, mime: beleg.mime });
           else if (beleg.art === 'keiner') await db.blobs.delete(`${id}:beleg`);

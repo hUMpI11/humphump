@@ -67,6 +67,11 @@ export default function Report({ id }: { id: string }) {
   // Eine Unterschrift gilt genau für den Zeitraum, für den sie geleistet wurde.
   // Die Auswahl der Stunden gehört dazu, ist aber nicht im Datensatz: Unterschriften gelten nur für „Alle Stunden“.
   const signature = abrechnung === 'alle' ? data.signatures.filter((s) => s.von === von && s.bis === bis && !!s.nurRegie === nurRegie).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
+  // Die Unterschrift bestätigt den Stand zum Zeitpunkt der Unterschrift. Was danach dazukam oder geändert wurde,
+  // muss erkennbar sein – sonst stünde sie z. B. unter Auslagen, die der Kunde nie gesehen hat.
+  const nachUnterschrift = signature
+    ? [...times, ...materials, ...auslagen].filter((e) => ((e as { updatedAt?: number }).updatedAt ?? e.createdAt) > signature.createdAt).length
+    : 0;
   const stundenAuswahl = abrechnung === 'offen' ? 'Nur offene Stunden' : abrechnung === 'abgerechnet' ? 'Nur abgerechnete Stunden' : '';
   const zeigeAuslagen = show.Auslagen || nurRegie;
   const satz = project.stundensatzCent;
@@ -495,6 +500,9 @@ export default function Report({ id }: { id: string }) {
               {signature
                 ? `${signature.name}, unterschrieben am ${fmtDate(isoDate(new Date(signature.createdAt)), false)} um ${hhmm(new Date(signature.createdAt))} Uhr`
                 : 'Ort, Datum / Unterschrift Auftraggeber'}
+              {signature && nachUnterschrift > 0 && (
+                <strong className="nach-unterschrift"> Achtung: {nachUnterschrift} {nachUnterschrift === 1 ? 'Eintrag wurde' : 'Einträge wurden'} nach der Unterschrift erfasst oder geändert.</strong>
+              )}
             </div>
           </div>
         </article>

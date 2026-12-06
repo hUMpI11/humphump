@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { DEFAULT_PROFIL, db, getSetting, type Profil, type Project } from '../db';
 import { GEWERKE } from '../gewerke';
 import { go } from '../lib/router';
-import { parseEuroCent, uid } from '../lib/util';
+import { MAX_STUNDENSATZ_CENT, parseEuroCent, uid } from '../lib/util';
 import { Field, Header } from '../components/ui';
 
 const EMPTY = { name: '', kunde: '', adresse: '', auftragsnr: '', beschreibung: '', ansprechpartner: '', telefon: '', stundensatz: '', gewerke: [] as string[] };
@@ -33,7 +33,7 @@ export default function ProjectForm({ id }: { id?: string }) {
 
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const toggle = (g: string) => set('gewerke', form.gewerke.includes(g) ? form.gewerke.filter((x) => x !== g) : [...form.gewerke, g]);
-  const satz = form.stundensatz.trim() === '' ? undefined : parseEuroCent(form.stundensatz);
+  const satz = form.stundensatz.trim() === '' ? undefined : parseEuroCent(form.stundensatz, MAX_STUNDENSATZ_CENT);
   const satzOk = satz === undefined || Number.isFinite(satz);
   const valid = form.name.trim() !== '' && form.gewerke.length > 0 && satzOk;
 

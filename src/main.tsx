@@ -15,7 +15,9 @@ registerSW({
     const pruefe = () => void registrierung.update().catch(() => undefined);
     pruefe();
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') pruefe();
+      // Ein gefundenes Update lädt die App sofort neu. Daher nicht prüfen, solange ein Formular, die Skizze oder
+      // die Unterschrift offen ist (auch der Kamera-Dialog kann die App kurz in den Hintergrund schicken).
+      if (document.visibilityState === 'visible' && !document.querySelector('.sheet-backdrop, .editor, .signpad')) pruefe();
     });
   },
 });

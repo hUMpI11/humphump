@@ -504,3 +504,7 @@ button.chip.zeit-regie { flex: none; min-height: var(--touch); padding: 0 var(--
 .abrechnung .facts .summe { font-weight: var(--fw-bold); color: var(--text); }
 .abrechnung .facts dd { text-align: right; }
 .report td.r, .report th.r { text-align: right; }
+
+/* Bericht: Hinweis unter der Unterschrift, wenn danach etwas erfasst oder geändert wurde */
+.nach-unterschrift { display: block; margin-top: var(--sp-1); color: var(--danger); font-weight: var(--fw-bold); }
+@media print { .nach-unterschrift { color: #000; } }

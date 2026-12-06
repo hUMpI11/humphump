@@ -1,3 +1,4 @@
+import { MAX_BETRAG_CENT, MAX_STUNDENSATZ_CENT } from '../lib/util';
 /*
  * Prüfung einer Sicherungsdatei, Zeile für Zeile. Reine Funktionen ohne Datenbank.
  *
@@ -167,7 +168,7 @@ const STATUS = oneOf('aktiv', 'abgeschlossen');
 const SPECS: Record<string, Spec> = {
   projects: {
     required: { id: id(), name: str(200), kunde: str(), adresse: str(), auftragsnr: str(), gewerke: strList(50, 100), status: STATUS, beschreibung: str(MAX_TEXT) },
-    optional: { ansprechpartner: str(), abgerechnet: bool, telefon: str(100), stundensatzCent: cent(10_000_000) },
+    optional: { ansprechpartner: str(), abgerechnet: bool, telefon: str(100), stundensatzCent: cent(MAX_STUNDENSATZ_CENT) },
   },
   times: {
     required: {
@@ -200,7 +201,7 @@ const SPECS: Record<string, Spec> = {
   },
   expenses: {
     required: {
-      id: id(), projectId: id(), datum, bezeichnung: str(), betragCent: cent(100_000_000), art: oneOf('material', 'werkzeug', 'fremdleistung', 'fahrt', 'sonstiges'),
+      id: id(), projectId: id(), datum, bezeichnung: str(), betragCent: cent(MAX_BETRAG_CENT), art: oneOf('material', 'werkzeug', 'fremdleistung', 'fahrt', 'sonstiges'),
       lieferant: str(), beleg: bool, regie: bool,
     },
     optional: { abgerechnet: bool },
@@ -288,7 +289,7 @@ export function validateProfil(v: unknown): ProfilWert | null {
   if (typeof rundung !== 'number' || ![0, 5, 10, 15, 30].includes(rundung)) return null;
   const out: ProfilWert = { name: p.name as string, firma: p.firma as string, rundung: rundung as ProfilWert['rundung'] };
   if (p.stundensatzCent !== undefined) {
-    const c = cent(10_000_000)(p.stundensatzCent);
+    const c = cent(MAX_STUNDENSATZ_CENT)(p.stundensatzCent);
     if (c === INVALID) return null;
     out.stundensatzCent = c as number;
   }

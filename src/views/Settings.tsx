@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { DEFAULT_PROFIL, DEFAULT_RUNDUNG, db, getSetting, setSetting, type Profil } from '../db';
 import { createBackup, planRestore, shareOrDownload } from '../lib/export';
 import { formatMergeResult } from '../sync/merge';
-import { fmtDate, isoDate, parseEuroCent } from '../lib/util';
+import { MAX_STUNDENSATZ_CENT, fmtDate, isoDate, parseEuroCent } from '../lib/util';
 import { Field, Header } from '../components/ui';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
@@ -147,7 +147,7 @@ export default function Settings() {
               value={satz}
               onChange={(e) => {
                 setSatz(e.target.value);
-                const c = parseEuroCent(e.target.value);
+                const c = parseEuroCent(e.target.value, MAX_STUNDENSATZ_CENT);
                 if (e.target.value.trim() === '') update({ stundensatzCent: undefined });
                 else if (Number.isFinite(c)) update({ stundensatzCent: c });
               }}
