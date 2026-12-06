@@ -29,6 +29,11 @@ Hier steht, was nur ein Mensch entscheiden oder erledigen kann (`CLAUDE.md`, Reg
 15. **Hell/Dunkel-Schalter:** Die App folgt der Systemeinstellung. Ein eigener Schalter in den Einstellungen wäre möglich – gewünscht?
 16. **Build-Werkzeuge mit bekannten, mittleren Meldungen** (`glob`/`minimatch` über `workbox-build`): nur beim Bauen benutzt, nicht ausgeliefert, nicht ausnutzbar mit eigenen Mustern. Bewusst hingenommen, bis `vite-plugin-pwa` nachzieht; Dependabot meldet das Update.
 
+17. **Auslagen und Stundensatz (seit 06.12.2026):** Kleinunternehmer – Beträge werden wie auf dem Beleg gerechnet, ohne Umsatzsteuer. Sollte sich das ändern (Regelbesteuerung), muss die Abrechnung um Netto/MwSt erweitert werden.
+18. **Stundensatz je Mitarbeiter oder Gewerk?** Heute gilt ein Satz je Baustelle für alle Stunden.
+19. **Unterschrift und spätere Änderungen:** Der Bericht weist darauf hin, wenn nach der Unterschrift etwas erfasst oder geändert wurde. Eine strengere Lösung (Unterschrift nur für einen festgehaltenen Stand) wäre möglich, falls Berichte als Nachweis gegenüber Kunden dienen sollen.
+20. **Anzeige im Bericht:** Die Abrechnung rechnet exakt mit Minuten; angezeigt werden auf zwei Stellen gerundete Stunden (7 h 20 min erscheint als 7,33 h). Nachgerechnet kann das um wenige Cent abweichen – Hinweis oder Anzeige als „h:mm“ gewünscht?
+
 ## Manuelle Schritte
 
 1. ~~GitHub Pages einschalten~~ – erledigt: Das Repo ist öffentlich, `main` ist Standard-Branch und in der Pages-Umgebung freigegeben. Die App liegt unter https://humpi11.github.io/humphump/ und wird bei jedem Push auf `main` gebaut, getestet und veröffentlicht.
