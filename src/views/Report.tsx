@@ -69,10 +69,10 @@ export default function Report({ id }: { id: string }) {
   const signature = abrechnung === 'alle' ? data.signatures.filter((s) => s.von === von && s.bis === bis && !!s.nurRegie === nurRegie).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const stundenAuswahl = abrechnung === 'offen' ? 'Nur offene Stunden' : abrechnung === 'abgerechnet' ? 'Nur abgerechnete Stunden' : '';
   const zeigeAuslagen = show.Auslagen || nurRegie;
-  const zeigeStunden = show.Stunden || nurRegie;
   const satz = project.stundensatzCent;
-  // Abrechnung rechnet nur, was im Bericht auch steht.
-  const abr = rechne(zeigeStunden ? times : [], zeigeAuslagen ? auslagen : [], satz);
+  // Die Abrechnung folgt Zeitraum, Status und „Nur Regie“ – aber nicht dem Inhalt-Schalter: Eine Summe darf sich
+  // nicht ändern, nur weil die Stundentabelle im Bericht ausgeblendet ist. Sie nennt Stunden und Auslagen einzeln.
+  const abr = rechne(times, auslagen, satz);
   const sumRegie = times.filter((t) => t.regie).reduce((s, t) => s + t.minuten, 0);
   const zeitraum = von || bis ? `${von ? fmtDate(von, false) : 'Beginn'} – ${bis ? fmtDate(bis, false) : 'heute'}` : 'Gesamte Baustelle';
   const base = safeFilename(project.name);
