@@ -8,7 +8,20 @@ import { Field, Header } from '../components/ui';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
 
+function messeAnzeige() {
+  const modus = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone ? 'installierte App' : 'Browser';
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px);height:var(--sat-luft)';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const oben = Math.round(parseFloat(cs.paddingTop) || 0);
+  const luft = Math.round(parseFloat(cs.height) || 0);
+  probe.remove();
+  return { modus, oben, luft };
+}
+
 export default function Settings() {
+  const [anzeige] = useState(messeAnzeige);
   const stored = useLiveQuery(() => getSetting<Profil>('profil', DEFAULT_PROFIL), []);
   const lastBackup = useLiveQuery(() => getSetting<string>('letzteSicherung', ''), []);
   const [profil, setProfil] = useState<Profil>();
@@ -197,6 +210,10 @@ export default function Settings() {
             <li>Die App vom Home-Bildschirm starten – sie läuft dann im Vollbild und auch ohne Netz.</li>
           </ol>
           <p className="muted">Version {__APP_VERSION__}</p>
+          <p className="muted">
+            {/* Diagnose für Darstellungsfragen am Gerät (z. B. Abstand unter der Statusleiste). */}
+            Anzeige: {anzeige.modus} · Statusleiste {anzeige.oben} px · Zusatzabstand {anzeige.luft} px
+          </p>
         </section>
       </div>
     </>

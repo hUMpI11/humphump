@@ -101,6 +101,13 @@
   --sar: env(safe-area-inset-right, 0px);
   color-scheme: light dark;
 }
+/* Installierte App (vom Home-Bildschirm): iOS legt oben einen weichgezeichneten Streifen über den Inhalt.
+   Je nach iOS-Version beginnt der Inhalt schon unter der Statusleiste (Einrückung 0) – der Abstand muss
+   deshalb fest sein und darf nicht von env(safe-area-inset-top) abhängen. */
+@media (display-mode: standalone) {
+  :root { --sat-luft: 1.5rem; }
+}
+
 
 @media (prefers-color-scheme: dark) {
   :root {
