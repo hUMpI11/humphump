@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-export type Tab = 'uebersicht' | 'stunden' | 'material' | 'notizen' | 'fotos' | 'skizzen' | 'protokolle';
-export const TABS: Tab[] = ['uebersicht', 'stunden', 'material', 'notizen', 'fotos', 'skizzen', 'protokolle'];
+export type Tab = 'uebersicht' | 'stunden' | 'material' | 'auslagen' | 'notizen' | 'fotos' | 'skizzen' | 'protokolle';
+export const TABS: Tab[] = ['uebersicht', 'stunden', 'material', 'auslagen', 'notizen', 'fotos', 'skizzen', 'protokolle'];
 
 export type Route =
   | { name: 'home' }

@@ -20,6 +20,8 @@ Die Hauptsession hat das Gerüst angelegt (Schema, Vertragstypen, Routen, leere 
 | [J](J-stunden-uebernehmen.md) | ui-designer | Bautagesbericht: Stunden vom Tag aus dem Stunden-Reiter übernehmen |
 | [K](K-design.md) | ui-designer | Design überarbeiten: zentrales Designsystem, baustellentauglich |
 | [L](L-sicherheitsupdate.md) | infra-connectivity | Sicherheits-Update: Abhängigkeiten, Lieferkette, kleine Fehler |
+| [M](M-auslagen-daten.md) | infra-connectivity | Auslagen: Prüfung, Abgleich, Belegfotos in der Sicherung |
+| [N](N-auslagen-oberflaeche.md) | ui-designer | Auslagen mit Betrag und Beleg, Stundensatz, Abrechnung |
 
 ## Für alle Aufträge gilt
 

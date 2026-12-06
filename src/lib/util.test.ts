@@ -195,3 +195,23 @@ describe('Stunden gliedern', () => {
     expect(g.map(([d]) => d)).toEqual(['2026-01-01', '2026-01-03']);
   });
 });
+
+import { fmtEuro, parseEuroCent } from './util';
+
+describe('Euro-Beträge', () => {
+  it('liest deutsche und englische Schreibweise in ganze Cent', () => {
+    expect(parseEuroCent('105')).toBe(10500);
+    expect(parseEuroCent('45,5')).toBe(4550);
+    expect(parseEuroCent('1.234,56 €')).toBe(123456);
+    expect(parseEuroCent('1.234')).toBe(123400);
+    expect(parseEuroCent('12.5')).toBe(1250);
+    expect(parseEuroCent('0,1')).toBe(10);
+  });
+  it('lehnt Ungültiges ab', () => {
+    for (const s of ['', 'abc', '-5', '1,234', '12,345', '1.2.3']) expect(parseEuroCent(s)).toBeNaN();
+  });
+  it('formatiert deutsch', () => {
+    expect(fmtEuro(123456).replace(/\s/g, ' ')).toBe('1.234,56 €');
+    expect(fmtEuro(0).replace(/\s/g, ' ')).toBe('0,00 €');
+  });
+});

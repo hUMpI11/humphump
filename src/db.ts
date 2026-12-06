@@ -17,9 +17,45 @@ export interface Project {
   /** Rechnung für die abgeschlossene Baustelle ist geschrieben. */
   abgerechnet?: boolean;
   telefon?: string;
+  /** Stundensatz in Cent (ganzzahlig), wie er dem Kunden berechnet wird. Fehlt = nicht festgelegt. */
+  stundensatzCent?: number;
   createdAt: number;
   updatedAt: number;
 }
+
+/** Art einer Auslage – nur zur Gliederung, ohne steuerliche Bedeutung. */
+export type ExpenseArt = 'material' | 'werkzeug' | 'fremdleistung' | 'fahrt' | 'sonstiges';
+
+/**
+ * Auslage mit Betrag (z. B. Dosenbohrer, Schaum, Helfer). Kleinunternehmer: Der Betrag wird so erfasst und
+ * gerechnet, wie er auf dem Beleg steht – keine Umsatzsteuer-Logik. Belegfoto liegt in `blobs` unter `${id}:beleg`.
+ */
+export interface Expense {
+  id: string;
+  projectId: string;
+  datum: string; // YYYY-MM-DD
+  bezeichnung: string;
+  /** Betrag in Cent (ganzzahlig, ≥ 0), wie auf dem Beleg. */
+  betragCent: number;
+  art: ExpenseArt;
+  /** Händler, Lieferant oder Person (z. B. Helfer). */
+  lieferant: string;
+  /** Ein Belegfoto liegt in `blobs` unter `${id}:beleg`. */
+  beleg: boolean;
+  regie: boolean;
+  /** Steht bereits auf einer Rechnung. */
+  abgerechnet?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const EXPENSE_ARTEN: { id: ExpenseArt; label: string }[] = [
+  { id: 'material', label: 'Material' },
+  { id: 'werkzeug', label: 'Werkzeug' },
+  { id: 'fremdleistung', label: 'Fremdleistung / Helfer' },
+  { id: 'fahrt', label: 'Fahrt' },
+  { id: 'sonstiges', label: 'Sonstiges' },
+];
 
 export interface TimeEntry {
   id: string;
@@ -158,6 +194,8 @@ export interface Profil {
   firma: string;
   /** Timer-Zeiten auf so viele Minuten runden (0 = aus). */
   rundung?: number;
+  /** Vorschlag für den Stundensatz neuer Baustellen, in Cent. */
+  stundensatzCent?: number;
 }
 
 export const DEFAULT_RUNDUNG = 15;
@@ -176,6 +214,7 @@ export const db = new Dexie('baustellenbuch') as Dexie & {
   sketches: EntityTable<Sketch, 'id'>;
   blobs: EntityTable<BlobRecord, 'id'>;
   signatures: EntityTable<Signature, 'id'>;
+  expenses: EntityTable<Expense, 'id'>;
   protocols: EntityTable<Protocol, 'id'>;
   tombstones: EntityTable<Tombstone, 'key'>;
   settings: EntityTable<Setting, 'key'>;
@@ -196,10 +235,13 @@ db.version(2).stores({ signatures: 'id, projectId' });
 
 db.version(3).stores({ protocols: 'id, projectId, datum', tombstones: 'key, table' });
 
-export const TABLES = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols', 'tombstones', 'settings'] as const;
+// Version 4: Auslagen. Rein additiv – bestehende Daten bleiben unverändert.
+db.version(4).stores({ expenses: 'id, projectId, datum' });
+
+export const TABLES = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols', 'expenses', 'tombstones', 'settings'] as const;
 
 /** Tabellen mit fachlichen Datensätzen (id-Schlüssel), die beim Geräteabgleich zusammengeführt werden. */
-export const SYNC_TABLES = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols'] as const;
+export const SYNC_TABLES = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols', 'expenses'] as const;
 
 installChangeTracking(db);
 
@@ -219,7 +261,7 @@ export function touchProject(id: string) {
 }
 
 export async function deleteProject(id: string) {
-  await db.transaction('rw', [db.projects, db.times, db.materials, db.notes, db.photos, db.sketches, db.blobs, db.signatures, db.protocols, db.settings], async () => {
+  await db.transaction('rw', [db.projects, db.times, db.materials, db.notes, db.photos, db.sketches, db.blobs, db.signatures, db.protocols, db.expenses, db.settings], async () => {
     await Promise.all([
       db.times.where('projectId').equals(id).delete(),
       db.materials.where('projectId').equals(id).delete(),
@@ -229,6 +271,7 @@ export async function deleteProject(id: string) {
       db.blobs.where('projectId').equals(id).delete(),
       db.signatures.where('projectId').equals(id).delete(),
       db.protocols.where('projectId').equals(id).delete(),
+      db.expenses.where('projectId').equals(id).delete(),
     ]);
     const timer = await db.settings.get('timer');
     if (timer && (timer.value as RunningTimer | null)?.projectId === id) await db.settings.delete('timer');

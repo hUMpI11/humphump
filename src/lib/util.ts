@@ -206,3 +206,21 @@ export function sumMaterial(list: { bezeichnung: string; einheit: string; menge:
   }
   return [...map.values()].sort((a, b) => a.bezeichnung.localeCompare(b.bezeichnung, 'de') || Number(a.regie) - Number(b.regie));
 }
+
+/**
+ * Liest einen Euro-Betrag wie „105“, „45,50“, „1.234,56“ oder „12.5“ und liefert ganze Cent.
+ * NaN bei leerer oder ungültiger Eingabe und bei negativen Beträgen.
+ */
+export function parseEuroCent(s: string): number {
+  let t = s.trim().replace(/\s|€/g, '');
+  if (!t) return NaN;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN;
+  return Math.round(Number(t) * 100);
+}
+
+/** Cent als Euro-Betrag mit deutscher Schreibweise, z. B. „1.234,56 €“. */
+export function fmtEuro(cent: number): string {
+  return (cent / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+}

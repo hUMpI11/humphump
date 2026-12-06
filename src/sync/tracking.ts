@@ -1,7 +1,7 @@
 import Dexie, { type Transaction } from 'dexie';
 
 // Eigene Liste statt Import aus db.ts (Zirkelbezug). Muss zu SYNC_TABLES passen.
-const TRACKED = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols'] as const;
+const TRACKED = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols', 'expenses'] as const;
 
 interface Pending {
   key: string;

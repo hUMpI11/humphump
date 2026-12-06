@@ -6,6 +6,7 @@ import { fmtHours } from '../lib/util';
 import { Header, Icon } from '../components/ui';
 import TimeTab from './TimeTab';
 import MaterialTab from './MaterialTab';
+import ExpenseTab from './ExpenseTab';
 import NotesTab from './NotesTab';
 import PhotosTab from './PhotosTab';
 import SketchTab from './SketchTab';
@@ -22,6 +23,8 @@ const TAB_DEF: { id: Tab; label: string; icon: string }[] = [
 ];
 
 export default function ProjectDetail({ id, tab }: { id: string; tab: Tab }) {
+  // „Auslagen“ hat keinen eigenen Tab (die Leiste ist voll), sondern liegt im Bereich Material.
+  const aktiv = (t: Tab) => t === tab || (t === 'material' && tab === 'auslagen');
   // null = geladen, aber nicht vorhanden; undefined = lädt noch
   const project = useLiveQuery(async () => (await db.projects.get(id)) ?? null, [id]);
 
@@ -33,7 +36,7 @@ export default function ProjectDetail({ id, tab }: { id: string; tab: Tab }) {
       <Header title={project.name} subtitle={project.kunde || undefined} back="/" />
       <nav className="tabbar no-print" aria-label="Bereiche">
         {TAB_DEF.map((t) => (
-          <a key={t.id} href={`#/p/${id}/${t.id}`} className={t.id === tab ? 'on' : ''} aria-current={t.id === tab ? 'page' : undefined}>
+          <a key={t.id} href={`#/p/${id}/${t.id}`} className={aktiv(t.id) ? 'on' : ''} aria-current={aktiv(t.id) ? 'page' : undefined}>
             <Icon name={t.icon} />
             <span>{t.label}</span>
           </a>
@@ -43,6 +46,7 @@ export default function ProjectDetail({ id, tab }: { id: string; tab: Tab }) {
         {tab === 'uebersicht' && <Overview project={project} />}
         {tab === 'stunden' && <TimeTab project={project} />}
         {tab === 'material' && <MaterialTab project={project} />}
+        {tab === 'auslagen' && <ExpenseTab project={project} />}
         {tab === 'notizen' && <NotesTab project={project} />}
         {tab === 'fotos' && <PhotosTab project={project} />}
         {tab === 'skizzen' && <SketchTab project={project} />}
