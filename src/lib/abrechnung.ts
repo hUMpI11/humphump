@@ -1,7 +1,5 @@
 import type { Expense, TimeEntry } from '../db';
 
-// GERÜST – wird von Auftrag N (ui-designer) implementiert. Signaturen bleiben.
-
 export type AbrechnungsStatus = 'alle' | 'offen' | 'abgerechnet';
 
 export interface Abrechnung {
@@ -20,10 +18,17 @@ export interface Abrechnung {
  * Kleinunternehmer: keine Umsatzsteuer, Beträge wie auf dem Beleg. Rundung erst am Ende auf ganze Cent.
  */
 export function abrechnung(
-  _zeiten: TimeEntry[],
-  _auslagen: Expense[],
-  _stundensatzCent: number | undefined,
-  _opts: { von?: string; bis?: string; status?: AbrechnungsStatus; nurRegie?: boolean } = {},
+  zeiten: TimeEntry[],
+  auslagen: Expense[],
+  stundensatzCent: number | undefined,
+  opts: { von?: string; bis?: string; status?: AbrechnungsStatus; nurRegie?: boolean } = {},
 ): Abrechnung {
-  return { minuten: 0, stundenCent: null, auslagenCent: 0, summeCent: null };
+  const { von = '', bis = '', status = 'alle', nurRegie = false } = opts;
+  const passt = (e: { datum: string; regie: boolean; abgerechnet?: boolean }) =>
+    (!von || e.datum >= von) && (!bis || e.datum <= bis) && (!nurRegie || e.regie) && (status === 'alle' || (status === 'abgerechnet') === !!e.abgerechnet);
+  const minuten = zeiten.filter(passt).reduce((s, t) => s + t.minuten, 0);
+  const auslagenCent = auslagen.filter(passt).reduce((s, a) => s + a.betragCent, 0);
+  // Erst die Gesamtminuten mit dem Satz multiplizieren, dann einmal runden – sonst summieren sich Rundungsfehler je Eintrag.
+  const stundenCent = stundensatzCent !== undefined && stundensatzCent >= 0 ? Math.round((minuten * stundensatzCent) / 60) : null;
+  return { minuten, stundenCent, auslagenCent, summeCent: stundenCent === null ? null : stundenCent + auslagenCent };
 }
