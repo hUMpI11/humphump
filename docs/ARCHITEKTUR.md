@@ -80,3 +80,10 @@ Hash-Routing (`src/lib/router.ts`), damit die App unter jedem Pfad und offline l
 Nach `CLAUDE.md`: Die Hauptsession plant, legt Verträge und Gerüst an, führt zusammen und prüft. Umsetzung liegt bei den Subagents `ui-designer` und `infra-connectivity`; `security-auditor` prüft nach jedem größeren Feature. Die Aufträge dieser Ausbaustufe stehen in `docs/auftraege/`. Offene Entscheidungen stehen in `TODO-MANUELL.md`.
 
 Gemeinsame Dateien (`db.ts`, `router.ts`, `App.tsx`, `ProjectDetail.tsx`, `Report.tsx`, `styles.css`, `protocols/types.ts`) ändert nur die Hauptsession.
+
+## Lieferkette
+
+- Abhängigkeiten werden mit `npm audit fix` (nie `--force`) und gezielten Minor/Patch-Updates gepflegt; Dependabot (`.github/dependabot.yml`) schlägt wöchentlich gruppierte Updates für npm und GitHub Actions vor (höchstens 5 offene Pull Requests je Ökosystem).
+- Actions in `.github/workflows/deploy.yml` sind auf Commit-SHAs gepinnt, der Tag steht im Kommentar. SHAs stammen aus `git ls-remote --tags` der jeweiligen Action. Dependabot hebt sie samt Kommentar an.
+- Bewusst hingenommen: `npm audit` meldet weiter `glob`/`minimatch` (moderat) über `workbox-build` und `vite-plugin-pwa`. Sie laufen nur beim Build und verarbeiten ausschließlich eigene Dateien im Projekt, keine fremden Eingaben; ausgeliefert wird davon nichts (`npm audit --omit=dev` meldet 0). `npm audit fix --force` würde `vite-plugin-pwa` auf 1.1.0 zurücksetzen, das Vite 8 nicht unterstützt.
+- Textzellen im CSV-Export, die mit `=`, `+`, `-`, `@`, Tab oder Wagenrücklauf beginnen, erhalten ein vorangestelltes `'` (Schutz vor Formel-Injection in Excel/Numbers).

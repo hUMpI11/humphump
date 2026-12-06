@@ -95,7 +95,7 @@ export function groupByDate<T extends { datum: string; createdAt: number }>(item
   const dir = reihenfolge === 'neu' ? -1 : 1;
   return [...map.entries()]
     .sort((a, b) => (a[0] < b[0] ? -dir : dir))
-    .map(([d, list]) => [d, list.sort((a, b) => a.createdAt - b.createdAt)]);
+    .map(([d, list]) => [d, list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))]);
 }
 
 /** ISO-8601-Kalenderwoche (Montag bis Sonntag, KW 1 enthält den ersten Donnerstag). */

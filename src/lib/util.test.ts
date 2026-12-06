@@ -29,6 +29,14 @@ describe('Zahlen', () => {
 });
 
 describe('Listenhilfen', () => {
+  it('groupByDate: fehlendes createdAt zählt als 0', () => {
+    const g = groupByDate([
+      { datum: '2026-01-01', createdAt: 2 },
+      { datum: '2026-01-01', createdAt: undefined as unknown as number },
+      { datum: '2026-01-01', createdAt: 1 },
+    ]);
+    expect(g[0][1].map((x) => x.createdAt ?? 0)).toEqual([0, 1, 2]);
+  });
   it('gruppiert nach Datum, neueste zuerst', () => {
     const g = groupByDate([
       { datum: '2026-01-01', createdAt: 2 },
@@ -51,6 +59,11 @@ describe('Listenhilfen', () => {
 describe('Export', () => {
   it('schreibt Excel-taugliches CSV', () => {
     expect(toCsv([['a;b', 1.5, true], ['x "y"', 2, false]])).toBe('﻿"a;b";1,5;ja\r\n"x ""y""";2;nein\r\n');
+  });
+  it('toCsv entschärft Formelanfänge in Text, Zahlen bleiben', () => {
+    const csv = toCsv([['=1+1', '+49', '-x', '@a', '\tx', 'ok', -5, true]]);
+    expect(csv).toBe("\ufeff'=1+1;'+49;'-x;'@a;'\tx;ok;-5;ja\r\n");
+    expect(toCsv([['\rx']])).toBe('\ufeff"\'\rx"\r\n');
   });
   it('übersteht Binärdaten im Backup verlustfrei', () => {
     const data = new Uint8Array([0, 1, 2, 250, 255]).buffer;

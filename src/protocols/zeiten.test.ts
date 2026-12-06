@@ -20,18 +20,27 @@ const z = (o: Partial<TimeEntry>): TimeEntry => ({
 });
 
 describe('zeilenAusZeiten', () => {
-  it('rechnet Minuten in Stunden und rundet auf zwei Stellen', () => {
+  it('rechnet Minuten in Stunden und rundet auf vier Stellen', () => {
     const [r] = zeilenAusZeiten([z({ minuten: 450 })], S);
     expect(r.stunden).toBe(7.5);
     expect(r.name).toBe('Anna');
     expect(r.taetigkeit).toBe('Rohre');
     expect(r._id).toBeTruthy();
-    expect(zeilenAusZeiten([z({ minuten: 20 })], S)[0].stunden).toBe(0.33);
+    expect(zeilenAusZeiten([z({ minuten: 20 })], S)[0].stunden).toBe(0.3333);
   });
   it('sortiert nach Erstellzeit und vergibt eindeutige ids', () => {
     const rows = zeilenAusZeiten([z({ mitarbeiter: 'B', createdAt: 5 }), z({ mitarbeiter: 'A', createdAt: 2 })], S);
     expect(rows.map((r) => r.name)).toEqual(['A', 'B']);
     expect(new Set(rows.map((r) => r._id)).size).toBe(2);
+  });
+  it('Tabellensumme entspricht exakt der Summe der Minuten', () => {
+    const rows = zeilenAusZeiten([z({ minuten: 20, createdAt: 1 }), z({ minuten: 20, createdAt: 2 }), z({ minuten: 20, createdAt: 3 })], S);
+    const summe = rows.reduce((a, r) => a + (r.stunden as number), 0);
+    expect(Math.round(summe * 100) / 100).toBe(1);
+  });
+  it('fehlendes createdAt bringt die Reihenfolge nicht durcheinander', () => {
+    const rows = zeilenAusZeiten([z({ mitarbeiter: 'B', createdAt: 5 }), z({ mitarbeiter: 'X', createdAt: undefined as unknown as number }), z({ mitarbeiter: 'A', createdAt: 2 })], S);
+    expect(rows.map((r) => r.name)).toEqual(['X', 'A', 'B']);
   });
   it('überspringt Einträge mit 0 Minuten', () => {
     expect(zeilenAusZeiten([z({ minuten: 0 }), z({ minuten: 30 })], S)).toHaveLength(1);

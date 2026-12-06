@@ -8,14 +8,15 @@ type Spalten = NonNullable<TableField['quelle']>['spalten'];
 export function zeilenAusZeiten(zeiten: TimeEntry[], spalten: Spalten): Row[] {
   return [...zeiten]
     .filter((z) => z.minuten > 0)
-    .sort((a, b) => a.createdAt - b.createdAt)
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
     .map((z) => {
       const taetigkeit = [z.taetigkeit.trim(), z.regie ? '(Regie)' : ''].filter(Boolean).join(' ');
       return {
         _id: uid(),
         [spalten.name]: z.mitarbeiter,
         [spalten.taetigkeit]: taetigkeit,
-        [spalten.stunden]: Math.round((z.minuten / 60) * 100) / 100,
+        [spalten.stunden]: // Vier Stellen: so ergibt die auf 2 Stellen gerundete Tabellensumme exakt die Summe der Minuten (3 x 20 min = 1,00 h).
+        Math.round((z.minuten / 60) * 10000) / 10000,
       };
     });
 }

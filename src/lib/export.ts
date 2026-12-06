@@ -5,7 +5,9 @@ import { FORBIDDEN_KEYS } from '../sync/validate';
 /** CSV mit Semikolon + BOM, damit deutsches Excel es direkt richtig öffnet. */
 export function toCsv(rows: (string | number | boolean)[][]): string {
   const cell = (v: string | number | boolean) => {
-    const s = typeof v === 'number' ? String(v).replace('.', ',') : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : v;
+    let s = typeof v === 'number' ? String(v).replace('.', ',') : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : v;
+    // CSV-Injection: Excel/Numbers würden Text mit diesen Anfangszeichen als Formel auslesen. Zahlen/Wahrheitswerte sind sicher.
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + rows.map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
