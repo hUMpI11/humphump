@@ -496,3 +496,11 @@ button.chip.zeit-regie { flex: none; min-height: var(--touch); padding: 0 var(--
   .hbtn, .row, .card-link, .quick, .zeit-kopf, .btn, .tabbar a, .segmented button, .chip { transition: background-color var(--ease), color var(--ease), filter var(--ease); }
   .zeit-pfeil, .fab { transition: transform var(--ease); }
 }
+
+/* ---------- Auslagen und Abrechnung ---------- */
+.auslagen-summe { padding: 0 var(--pad); margin-bottom: var(--sp-3); color: var(--muted); font-size: var(--fs-body); }
+.beleg-symbol { display: inline-flex; color: var(--muted); }
+.abrechnung { display: flex; flex-direction: column; gap: var(--sp-3); }
+.abrechnung .facts .summe { font-weight: var(--fw-bold); color: var(--text); }
+.abrechnung .facts dd { text-align: right; }
+.report td.r, .report th.r { text-align: right; }

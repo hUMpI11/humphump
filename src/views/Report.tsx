@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, DEFAULT_PROFIL, getSetting, type Profil } from '../db';
+import { db, DEFAULT_PROFIL, EXPENSE_ARTEN, getSetting, type Profil } from '../db';
 import { gewerkName } from '../gewerke';
 import { shareOrDownload, shareText, toCsv } from '../lib/export';
-import { addDays, filterTimes, fmtDate, fmtHours, fmtNumber, hhmm, inRange, isoDate, safeFilename, sumMaterial, uid, weekStart, type Abrechnung } from '../lib/util';
+import { abrechnung as rechne } from '../lib/abrechnung';
+import { addDays, filterTimes, fmtDate, fmtEuro, fmtHours, fmtNumber, hhmm, inRange, isoDate, safeFilename, sumMaterial, uid, weekStart, type Abrechnung } from '../lib/util';
 import { SignaturePad } from '../components/SignaturePad';
 import { BufferImg, Header } from '../components/ui';
 import { ProtocolPrint } from '../protocols/ProtocolPrint';
 import { templateById } from '../protocols/templates';
 
-const SECTIONS = ['Stunden', 'Material', 'Notizen', 'Fotos', 'Skizzen', 'Protokolle'] as const;
+const SECTIONS = ['Stunden', 'Material', 'Auslagen', 'Notizen', 'Fotos', 'Skizzen', 'Protokolle'] as const;
 type Section = (typeof SECTIONS)[number];
 
 const byDate = <T extends { datum: string; createdAt: number }>(a: T, b: T) => (a.datum === b.datum ? a.createdAt - b.createdAt : a.datum < b.datum ? -1 : 1);
@@ -22,12 +23,12 @@ export default function Report({ id }: { id: string }) {
   const [abrechnung, setAbrechnung] = useState<Abrechnung>('alle');
   const [matSumme, setMatSumme] = useState(false);
   const [hinweis, setHinweis] = useState('');
-  const [show, setShow] = useState<Record<Section, boolean>>({ Stunden: true, Material: true, Notizen: true, Fotos: true, Skizzen: true, Protokolle: true });
+  const [show, setShow] = useState<Record<Section, boolean>>({ Stunden: true, Material: true, Auslagen: true, Notizen: true, Fotos: true, Skizzen: true, Protokolle: true });
 
   const data = useLiveQuery(async () => {
     const project = await db.projects.get(id);
     if (!project) return null;
-    const [times, materials, notes, photos, sketches, blobs, profil, signatures, protocols] = await Promise.all([
+    const [times, materials, notes, photos, sketches, blobs, profil, signatures, protocols, expenses] = await Promise.all([
       db.times.where('projectId').equals(id).toArray(),
       db.materials.where('projectId').equals(id).toArray(),
       db.notes.where('projectId').equals(id).toArray(),
@@ -37,8 +38,9 @@ export default function Report({ id }: { id: string }) {
       getSetting<Profil>('profil', DEFAULT_PROFIL),
       db.signatures.where('projectId').equals(id).toArray(),
       db.protocols.where('projectId').equals(id).toArray(),
+      db.expenses.where('projectId').equals(id).toArray(),
     ]);
-    return { project, times, materials, notes, photos, sketches, blobs: new Map(blobs.map((b) => [b.id, b])), profil, signatures, protocols };
+    return { project, times, materials, notes, photos, sketches, blobs: new Map(blobs.map((b) => [b.id, b])), profil, signatures, protocols, expenses };
   }, [id]);
 
   if (data === undefined) return null;
@@ -48,6 +50,11 @@ export default function Report({ id }: { id: string }) {
   // Regiebericht: nur die Zusatzleistungen – das, was der Kunde vor Ort gegenzeichnen soll.
   const times = filterTimes(data.times, { suche: '', nurRegie, abrechnung }).filter((t) => inRange(t.datum, von, bis)).sort(byDate);
   const materials = data.materials.filter((m) => inRange(m.datum, von, bis) && (!nurRegie || m.regie)).sort(byDate);
+  // Auslagen folgen Zeitraum, „Nur Regie“ und der Auswahl Alle/Offene/Abgerechnete wie die Stunden.
+  const auslagen = data.expenses
+    .filter((a) => inRange(a.datum, von, bis) && (!nurRegie || a.regie) && (abrechnung === 'alle' || (abrechnung === 'abgerechnet') === !!a.abgerechnet))
+    .sort(byDate);
+  const sumAuslagen = auslagen.reduce((s, a) => s + a.betragCent, 0);
   const titel = nurRegie ? 'Regiebericht' : 'Baustellenbericht';
   const notes = data.notes.filter((n) => inRange(n.datum, von, bis)).sort(byDate);
   const photos = data.photos.filter((p) => inRange(p.datum, von, bis)).sort(byDate);
@@ -61,6 +68,11 @@ export default function Report({ id }: { id: string }) {
   // Die Auswahl der Stunden gehört dazu, ist aber nicht im Datensatz: Unterschriften gelten nur für „Alle Stunden“.
   const signature = abrechnung === 'alle' ? data.signatures.filter((s) => s.von === von && s.bis === bis && !!s.nurRegie === nurRegie).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const stundenAuswahl = abrechnung === 'offen' ? 'Nur offene Stunden' : abrechnung === 'abgerechnet' ? 'Nur abgerechnete Stunden' : '';
+  const zeigeAuslagen = show.Auslagen || nurRegie;
+  const zeigeStunden = show.Stunden || nurRegie;
+  const satz = project.stundensatzCent;
+  // Abrechnung rechnet nur, was im Bericht auch steht.
+  const abr = rechne(zeigeStunden ? times : [], zeigeAuslagen ? auslagen : [], satz);
   const sumRegie = times.filter((t) => t.regie).reduce((s, t) => s + t.minuten, 0);
   const zeitraum = von || bis ? `${von ? fmtDate(von, false) : 'Beginn'} – ${bis ? fmtDate(bis, false) : 'heute'}` : 'Gesamte Baustelle';
   const base = safeFilename(project.name);
@@ -94,6 +106,20 @@ export default function Report({ id }: { id: string }) {
       ),
     );
 
+  const csvAuslagen = () =>
+    shareOrDownload(
+      `${base}_Auslagen.csv`,
+      new Blob(
+        [
+          toCsv([
+            ['Datum', 'Bezeichnung', 'Lieferant', 'Art', 'Betrag (EUR)', 'Regie', 'Abgerechnet', 'Beleg'],
+            ...auslagen.map((a) => [a.datum, a.bezeichnung, a.lieferant, EXPENSE_ARTEN.find((x) => x.id === a.art)?.label ?? a.art, a.betragCent / 100, a.regie, !!a.abgerechnet, a.beleg]),
+          ]),
+        ],
+        { type: 'text/csv' },
+      ),
+    );
+
   async function textTeilen() {
     const z: string[] = [`${titel} – ${project.name}`, zeitraum, ...(stundenAuswahl ? [stundenAuswahl] : []), ''];
     if ((show.Stunden || nurRegie) && times.length) {
@@ -107,6 +133,14 @@ export default function Report({ id }: { id: string }) {
       z.push('Material:');
       for (const m of sumMaterial(materials)) z.push(`• ${fmtNumber(m.menge, 3)} ${m.einheit} ${m.bezeichnung}${m.regie && !nurRegie ? ' [Regie]' : ''}`);
       z.push('');
+    }
+    if (zeigeAuslagen && auslagen.length) {
+      z.push('Auslagen:');
+      for (const a of auslagen) z.push(`• ${fmtDate(a.datum, false)}: ${a.bezeichnung}${a.lieferant ? ` (${a.lieferant})` : ''} – ${fmtEuro(a.betragCent)}${a.regie && !nurRegie ? ' [Regie]' : ''}`);
+      z.push(`Summe Auslagen: ${fmtEuro(sumAuslagen)}`, '');
+    }
+    if (satz !== undefined && abr.summeCent !== null && (abr.minuten > 0 || abr.auslagenCent > 0)) {
+      z.push(`Abrechnung: ${fmtHours(abr.minuten)} × ${fmtEuro(satz)} = ${fmtEuro(abr.stundenCent ?? 0)}, Auslagen ${fmtEuro(abr.auslagenCent)}, Summe ${fmtEuro(abr.summeCent)}`, '');
     }
     if (show.Notizen && notes.length && !nurRegie) {
       z.push('Notizen:');
@@ -209,6 +243,9 @@ export default function Report({ id }: { id: string }) {
                 Material als CSV
               </button>
             </div>
+            <button type="button" className="btn" onClick={csvAuslagen} disabled={!auslagen.length}>
+              Auslagen als CSV
+            </button>
           </div>
         </div>
 
@@ -276,6 +313,68 @@ export default function Report({ id }: { id: string }) {
                       <td className="r nw">{fmtNumber(sumKm, 1)} km</td>
                     </tr>
                   )}
+                </tfoot>
+              </table>
+            </section>
+          )}
+
+          {zeigeAuslagen && auslagen.length > 0 && (
+            <section>
+              <h2>Auslagen</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Bezeichnung</th>
+                    <th>Lieferant</th>
+                    <th className="r">Betrag</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auslagen.map((a) => (
+                    <tr key={a.id}>
+                      <td className="nw">{fmtDate(a.datum, false)}</td>
+                      <td>
+                        {a.regie && !nurRegie && <b>[Regie] </b>}
+                        {a.bezeichnung}
+                        {a.beleg ? ' (Beleg vorhanden)' : ''}
+                      </td>
+                      <td>{a.lieferant}</td>
+                      <td className="r nw">{fmtEuro(a.betragCent)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={3}>Summe</td>
+                    <td className="r nw">{fmtEuro(sumAuslagen)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </section>
+          )}
+
+          {satz !== undefined && abr.summeCent !== null && (abr.minuten > 0 || abr.auslagenCent > 0) && (
+            <section>
+              <h2>Abrechnung</h2>
+              <table>
+                <tbody>
+                  <tr>
+                    <td>
+                      Stunden: {fmtHours(abr.minuten)} × {fmtEuro(satz)}
+                    </td>
+                    <td className="r nw">{fmtEuro(abr.stundenCent ?? 0)}</td>
+                  </tr>
+                  <tr>
+                    <td>Auslagen</td>
+                    <td className="r nw">{fmtEuro(abr.auslagenCent)}</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Summe</td>
+                    <td className="r nw">{fmtEuro(abr.summeCent)}</td>
+                  </tr>
                 </tfoot>
               </table>
             </section>

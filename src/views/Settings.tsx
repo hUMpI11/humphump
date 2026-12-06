@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { DEFAULT_PROFIL, DEFAULT_RUNDUNG, db, getSetting, setSetting, type Profil } from '../db';
 import { createBackup, planRestore, shareOrDownload } from '../lib/export';
 import { formatMergeResult } from '../sync/merge';
-import { fmtDate, isoDate } from '../lib/util';
+import { fmtDate, isoDate, parseEuroCent } from '../lib/util';
 import { Field, Header } from '../components/ui';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
@@ -30,8 +30,12 @@ export default function Settings() {
   const [storage, setStorage] = useState<{ usage: number; quota: number; persisted: boolean }>();
   const file = useRef<HTMLInputElement>(null);
 
+  const [satz, setSatz] = useState('');
   useEffect(() => {
-    if (stored && !profil) setProfil(stored);
+    if (stored && !profil) {
+      setProfil(stored);
+      setSatz(stored.stundensatzCent !== undefined ? (stored.stundensatzCent / 100).toFixed(2).replace('.', ',') : '');
+    }
   }, [stored, profil]);
 
   useEffect(() => {
@@ -136,6 +140,20 @@ export default function Settings() {
           </Field>
           <Field label="Firma" hint="Erscheint im Kopf der Berichte.">
             <input value={profil?.firma ?? ''} onChange={(e) => update({ firma: e.target.value })} autoComplete="organization" />
+          </Field>
+          <Field label="Standard-Stundensatz (€/h)" hint="Wird bei neuen Baustellen vorgeschlagen. Je Baustelle änderbar.">
+            <input
+              inputMode="decimal"
+              value={satz}
+              onChange={(e) => {
+                setSatz(e.target.value);
+                const c = parseEuroCent(e.target.value);
+                if (e.target.value.trim() === '') update({ stundensatzCent: undefined });
+                else if (Number.isFinite(c)) update({ stundensatzCent: c });
+              }}
+              placeholder="z. B. 45,00"
+              autoComplete="off"
+            />
           </Field>
           <Field label="Timer-Zeiten runden auf" hint="Beginn und Ende werden beim Stoppen gerundet; vor dem Speichern noch änderbar.">
             <select value={profil?.rundung ?? DEFAULT_RUNDUNG} onChange={(e) => update({ rundung: Number(e.target.value) })}>

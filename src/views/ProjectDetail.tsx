@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, deleteProject, type Project } from '../db';
 import { gewerkName } from '../gewerke';
 import { go, type Tab } from '../lib/router';
-import { fmtHours } from '../lib/util';
+import { abrechnung } from '../lib/abrechnung';
+import { fmtEuro, fmtHours } from '../lib/util';
 import { Header, Icon } from '../components/ui';
 import TimeTab from './TimeTab';
 import MaterialTab from './MaterialTab';
@@ -102,6 +103,8 @@ function Overview({ project }: { project: Project }) {
         </a>
       </div>
 
+      <AbrechnungsKarte project={project} />
+
       <section className="card block">
         <dl className="facts">
           <dt>Status</dt>
@@ -161,5 +164,74 @@ function Overview({ project }: { project: Project }) {
         </button>
       </div>
     </>
+  );
+}
+
+/** Offene und bereits abgerechnete Beträge. Kleinunternehmer: Beträge wie erfasst, keine Steuerzeilen. */
+function AbrechnungsKarte({ project }: { project: Project }) {
+  const id = project.id;
+  const daten = useLiveQuery(async () => {
+    const [times, expenses] = await Promise.all([db.times.where('projectId').equals(id).toArray(), db.expenses.where('projectId').equals(id).toArray()]);
+    return { times, expenses };
+  }, [id]);
+  const satz = project.stundensatzCent;
+  const offen = abrechnung(daten?.times ?? [], daten?.expenses ?? [], satz, { status: 'offen' });
+  const fertig = abrechnung(daten?.times ?? [], daten?.expenses ?? [], satz, { status: 'abgerechnet' });
+  const offeneZeiten = (daten?.times ?? []).filter((t) => !t.abgerechnet);
+  const offeneAuslagen = (daten?.expenses ?? []).filter((e) => !e.abgerechnet);
+  const nichtsOffen = offeneZeiten.length === 0 && offeneAuslagen.length === 0;
+  const betrag = (b: ReturnType<typeof abrechnung>) => (b.summeCent === null ? `${fmtHours(b.minuten)} + ${fmtEuro(b.auslagenCent)}` : fmtEuro(b.summeCent));
+
+  async function alleMarkieren() {
+    const frage =
+      `Alles Offene als abgerechnet markieren?\n\n${offeneZeiten.length} Stundeneinträge (${fmtHours(offen.minuten)}${offen.stundenCent !== null ? `, ${fmtEuro(offen.stundenCent)}` : ''})` +
+      `\n${offeneAuslagen.length} Auslagen (${fmtEuro(offen.auslagenCent)})` +
+      (offen.summeCent !== null ? `\nSumme: ${fmtEuro(offen.summeCent)}` : '');
+    if (!window.confirm(frage)) return;
+    await db.transaction('rw', db.times, db.expenses, async () => {
+      const now = Date.now();
+      for (const t of offeneZeiten) await db.times.update(t.id, { abgerechnet: true });
+      for (const a of offeneAuslagen) await db.expenses.update(a.id, { abgerechnet: true, updatedAt: now });
+    });
+  }
+
+  return (
+    <section className="card block abrechnung" aria-label="Abrechnung">
+      <h2>Abrechnung</h2>
+      <dl className="facts">
+        <dt>Offen: Stunden</dt>
+        <dd className="num">
+          {fmtHours(offen.minuten)}
+          {offen.stundenCent !== null ? ` · ${fmtEuro(offen.stundenCent)}` : ''}
+        </dd>
+        <dt>Offen: Auslagen</dt>
+        <dd className="num">{fmtEuro(offen.auslagenCent)}</dd>
+        {offen.summeCent !== null && (
+          <>
+            <dt className="summe">Summe offen</dt>
+            <dd className="num summe" data-testid="summe-offen">
+              {fmtEuro(offen.summeCent)}
+            </dd>
+          </>
+        )}
+      </dl>
+      {satz === undefined && (
+        <p className="warnbox">
+          Ohne Stundensatz lassen sich die Stunden nicht in Euro rechnen.{' '}
+          <a className="inline-link" href={`#/p/${id}/bearbeiten`}>
+            Stundensatz festlegen
+          </a>
+        </p>
+      )}
+      <p className="muted num" data-testid="bereits-abgerechnet">
+        Bereits abgerechnet: {betrag(fertig)}
+      </p>
+      {/* Nur sichtbar, wenn etwas offen ist: ein ausgegrauter Knopf hilft niemandem. */}
+      {!nichtsOffen && (
+        <button type="button" className="btn" onClick={alleMarkieren}>
+          Alles Offene als abgerechnet markieren
+        </button>
+      )}
+    </section>
   );
 }

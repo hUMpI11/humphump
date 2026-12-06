@@ -7,6 +7,7 @@ import { eigeneMaterialien, merge } from '../lib/history';
 import { useLock } from '../lib/useLock';
 import { Empty, Fab, Field, FormActions, Sheet } from '../components/ui';
 import { GewerkSelect } from '../components/GewerkSelect';
+import { MaterialAuslagenUmschalter } from './ExpenseTab';
 
 type Draft = Partial<MaterialEntry>;
 
@@ -17,6 +18,7 @@ export default function MaterialTab({ project }: { project: Project }) {
 
   return (
     <>
+      <MaterialAuslagenUmschalter projectId={project.id} aktiv="material" />
       {entries && entries.length > 0 && (
         <div className="segmented tabtools">
           <button type="button" className={!summen ? 'on' : ''} onClick={() => setSummen(false)}>
