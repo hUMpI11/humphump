@@ -19,6 +19,7 @@ Die Hauptsession hat das Gerüst angelegt (Schema, Vertragstypen, Routen, leere 
 | [I](I-stunden-gliedern.md) | ui-designer | Rückmeldung aus dem ersten echten Einsatz: Stunden gliedern, Stunden im Bautagesbericht |
 | [J](J-stunden-uebernehmen.md) | ui-designer | Bautagesbericht: Stunden vom Tag aus dem Stunden-Reiter übernehmen |
 | [K](K-design.md) | ui-designer | Design überarbeiten: zentrales Designsystem, baustellentauglich |
+| [L](L-sicherheitsupdate.md) | infra-connectivity | Sicherheits-Update: Abhängigkeiten, Lieferkette, kleine Fehler |
 
 ## Für alle Aufträge gilt
 
