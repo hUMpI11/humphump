@@ -29,6 +29,7 @@ Hier steht, was nur ein Mensch entscheiden oder erledigen kann (`CLAUDE.md`, Reg
 16. **HLK/MSR-Rechner: gleicher Ursprung wie die Baustellen-App.** Beide liegen unter `humpi11.github.io`. Der Rechner hat eine strikte CSP, trotzdem könnte ein Fehler im Rechner theoretisch an die IndexedDB der Baustellen-App kommen. Sauberer wäre eine eigene Domain oder ein eigenes Repo. Entscheiden, ob das nötig ist, sobald der Rechner an andere weitergegeben wird.
 17. **`npm audit`:** Wurzel 6 Funde (1 kritisch: `cross-spawn`, nur Build-Werkzeug), Rechner 4 moderate (nur Build-Zeit). `npm audit fix --force` nicht blind ausführen (würde `vite-plugin-pwa` herabstufen). Dependabot einschalten und die Funde bewerten.
 18. **Mehrdeutige Zahl „1.234“ im Rechner wird abgelehnt** (nicht still als 1,234 gelesen). Das war meine Entscheidung zur Sicherheit; wer lieber „1.234“ als 1234 lesen möchte, muss das hier entscheiden.
+19. **HLK/MSR-Rechner: Geräte mit altem Service Worker der Baustellen-App.** Ein Gerät, das die Baustellen-App schon vor dem Fix installiert hat, liefert unter `/rechner/` vielleicht noch einmal die Baustellen-App aus, bis dessen Service Worker aktualisiert ist. Dann die Baustellen-App einmal öffnen und danach den Rechner. Nicht belegbar ohne echten Pages-Lauf und Gerät (siehe Manuelle Schritte, Nr. 8).
 
 ## Manuelle Schritte
 

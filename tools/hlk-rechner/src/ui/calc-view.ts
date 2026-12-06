@@ -67,6 +67,16 @@ export function renderCalc(def: CalcDef): HTMLElement {
       selectors.append(
         segmented(ch.label, `ch-${ch.id}-${n}`, ch.options, state.choices[ch.id], (v) => {
           state.choices[ch.id] = v;
+          // Felder, deren Einheit von einer Auswahl abhängt (z. B. Druckeinheit), leeren: Sonst bliebe
+          // „0,25“ stehen und würde unbemerkt in der neuen Einheit gelesen (bar → kPa = Faktor 100).
+          for (const m of def.modes) {
+            for (const f of m.fields) {
+              if (typeof f.unit === 'function') {
+                delete state.values[f.id];
+                touched.delete(f.id);
+              }
+            }
+          }
           save();
           buildFields();
           refresh();

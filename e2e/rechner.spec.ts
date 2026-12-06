@@ -62,6 +62,20 @@ test.describe('HLK/MSR-Rechner unter /rechner/', () => {
     await kvRechnen(page);
   });
 
+  test('Einheitenwechsel leert Druckfeld: keine Zahl wird unbemerkt in anderer Einheit gelesen', async ({ page }) => {
+    await rechnerOeffnen(page);
+    await page.getByRole('link', { name: /kv-Wert/ }).first().click();
+    await page.locator('#f-flow').fill('2');
+    await page.locator('#f-dp').fill('0,25');
+    await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText(/kv-Wert\s*4\s*m³\/h/);
+    await page.getByRole('radio', { name: 'kPa' }).check();
+    await expect(page.locator('#f-dp')).toHaveValue('');
+    await expect(page.locator('#f-flow')).toHaveValue('2');
+    // Dieselbe Rechnung in kPa liefert denselben kv-Wert.
+    await page.locator('#f-dp').fill('25');
+    await expect(page.getByRole('region', { name: 'Ergebnis' })).toContainText(/kv-Wert\s*4\s*m³\/h/);
+  });
+
   test('Rechner startet ohne Netz, auch wenn die Baustellen-App ebenfalls installiert ist', async ({ page: startSeite, context, seitenfehler }) => {
     let page = startSeite;
     seitenfehler.erlaube(/ERR_INTERNET_DISCONNECTED/);
