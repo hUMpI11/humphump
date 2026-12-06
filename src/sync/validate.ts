@@ -17,10 +17,12 @@ const isForbidden = (k: string) => (FORBIDDEN_KEYS as readonly string[]).include
 export const MAX_FUTURE_MS = 5 * 60 * 1000;
 
 /** Tabellen mit Datensätzen, für die Löschvermerke zulässig sind. */
-export const VALID_TOMBSTONE_TABLES = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols'];
+export const VALID_TOMBSTONE_TABLES = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'blobs', 'signatures', 'protocols', 'expenses'];
 
 const MB = 1024 * 1024;
 const MAX_ID = 100;
+/** Blob-ids tragen ein Suffix (`:bg` Skizzenhintergrund, `:beleg` Belegfoto einer Auslage). */
+const MAX_BLOB_ID = MAX_ID + ':beleg'.length;
 const MAX_SHORT = 500;
 const MAX_TEXT = 50_000;
 const MAX_THUMB = 5 * MB;
@@ -63,6 +65,8 @@ type Check = (v: unknown) => unknown;
 const str = (max = MAX_SHORT): Check => (v) => (typeof v === 'string' && v.length <= max ? v : INVALID);
 const id = (max = MAX_ID): Check => (v) => (typeof v === 'string' && v.length > 0 && v.length <= max ? v : INVALID);
 const num = (min: number, max: number): Check => (v) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : INVALID);
+/** Ganzzahliger Centbetrag 0 … max. */
+const cent = (max: number): Check => (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : INVALID);
 const bool: Check = (v) => (typeof v === 'boolean' ? v : INVALID);
 const oneOf = (...allowed: string[]): Check => (v) => (typeof v === 'string' && allowed.includes(v) ? v : INVALID);
 const datum: Check = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : INVALID);
@@ -163,7 +167,7 @@ const STATUS = oneOf('aktiv', 'abgeschlossen');
 const SPECS: Record<string, Spec> = {
   projects: {
     required: { id: id(), name: str(200), kunde: str(), adresse: str(), auftragsnr: str(), gewerke: strList(50, 100), status: STATUS, beschreibung: str(MAX_TEXT) },
-    optional: { ansprechpartner: str(), abgerechnet: bool, telefon: str(100) },
+    optional: { ansprechpartner: str(), abgerechnet: bool, telefon: str(100), stundensatzCent: cent(10_000_000) },
   },
   times: {
     required: {
@@ -192,7 +196,14 @@ const SPECS: Record<string, Spec> = {
     },
   },
   blobs: {
-    required: { id: id(MAX_ID + 3), projectId: id(), data: buffer(MAX_BLOB), mime: oneOf('image/jpeg', 'image/png') },
+    required: { id: id(MAX_BLOB_ID), projectId: id(), data: buffer(MAX_BLOB), mime: oneOf('image/jpeg', 'image/png') },
+  },
+  expenses: {
+    required: {
+      id: id(), projectId: id(), datum, bezeichnung: str(), betragCent: cent(100_000_000), art: oneOf('material', 'werkzeug', 'fremdleistung', 'fahrt', 'sonstiges'),
+      lieferant: str(), beleg: bool, regie: bool,
+    },
+    optional: { abgerechnet: bool },
   },
   protocols: {
     required: {
@@ -253,7 +264,7 @@ export function validateTombstone(input: unknown, now = Date.now()): GeprueftTom
   if (sep <= 0) return null;
   const table = t.key.slice(0, sep);
   const rid = t.key.slice(sep + 1);
-  if (!VALID_TOMBSTONE_TABLES.includes(table) || rid.length === 0 || rid.length > MAX_ID + 3) return null;
+  if (!VALID_TOMBSTONE_TABLES.includes(table) || rid.length === 0 || rid.length > MAX_BLOB_ID) return null;
   if ((t.table !== undefined && t.table !== table) || (t.id !== undefined && t.id !== rid)) return null;
   const d = limitTimestamp(t.deletedAt, now);
   if (d.value === undefined) return null;
@@ -264,6 +275,7 @@ export interface ProfilWert {
   name: string;
   firma: string;
   rundung: 0 | 5 | 10 | 15 | 30;
+  stundensatzCent?: number;
 }
 
 /** `profil` nur als { name, firma, rundung ∈ {0,5,10,15,30} (fehlend = 15) }; sonst null. */
@@ -274,5 +286,11 @@ export function validateProfil(v: unknown): ProfilWert | null {
   // Ohne Angabe gilt der App-Standard (DEFAULT_RUNDUNG in db.ts = 15); das Feld ist im Typ `Profil` optional.
   const rundung = p.rundung === undefined ? 15 : p.rundung;
   if (typeof rundung !== 'number' || ![0, 5, 10, 15, 30].includes(rundung)) return null;
-  return { name: p.name as string, firma: p.firma as string, rundung: rundung as ProfilWert['rundung'] };
+  const out: ProfilWert = { name: p.name as string, firma: p.firma as string, rundung: rundung as ProfilWert['rundung'] };
+  if (p.stundensatzCent !== undefined) {
+    const c = cent(10_000_000)(p.stundensatzCent);
+    if (c === INVALID) return null;
+    out.stundensatzCent = c as number;
+  }
+  return out;
 }

@@ -98,4 +98,20 @@ describe('prepareMerge', () => {
     expect(p.profil).toBeNull();
     expect(p.verworfen).toBe(1);
   });
+  it('alte Sicherung ohne Auslagen und ohne neue Felder wird unverändert verarbeitet', () => {
+    const p = prepareMerge({ projects: [projekt()], settings: [{ key: 'profil', value: { name: 'A', firma: 'B' } }] }, { now: NOW });
+    expect(p.rows.projects[0]).toEqual(projekt());
+    expect(p.rows.expenses ?? []).toEqual([]);
+    expect(p.profil).toEqual({ name: 'A', firma: 'B', rundung: 15 });
+    expect(p.verworfen).toBe(0);
+  });
+  it('Auslagen und Beleg-Blob werden geprüft, ungültige Auslage verworfen', () => {
+    const e = (o: Record<string, unknown> = {}) => ({ id: 'e1', projectId: 'p1', datum: '2026-05-04', bezeichnung: 'x', betragCent: 100, art: 'material', lieferant: '', beleg: true, regie: false, createdAt: 1, updatedAt: 2, ...o });
+    const blob = { id: 'e1:beleg', projectId: 'p1', data: new ArrayBuffer(4), mime: 'image/jpeg' };
+    const p = prepareMerge({ projects: [projekt()], expenses: [e(), e({ id: 'e2', betragCent: -1 })], blobs: [blob], tombstones: [{ key: 'expenses:e3', deletedAt: 5 }] }, { now: NOW });
+    expect(p.rows.expenses.map((r) => r.id)).toEqual(['e1']);
+    expect(p.rows.blobs.map((r) => r.id)).toEqual(['e1:beleg']);
+    expect(p.tombstones.map((t) => t.key)).toEqual(['expenses:e3']);
+    expect(p.verworfen).toBe(1);
+  });
 });

@@ -174,3 +174,52 @@ describe('validateProfil', () => {
     expect(validateProfil(null)).toBeNull();
   });
 });
+
+describe('Auslagen und Stundensatz', () => {
+  const auslage = (o: Record<string, unknown> = {}) => ({
+    id: 'e1', projectId: 'p1', datum: '2026-05-04', bezeichnung: 'Dosenbohrer', betragCent: 1999, art: 'werkzeug', lieferant: 'Baumarkt', beleg: true, regie: false, createdAt: 1, updatedAt: 2, ...o,
+  });
+  it('gültige Auslage, abgerechnet optional', () => {
+    expect(gueltig('expenses', auslage())!.rec).toMatchObject({ id: 'e1', betragCent: 1999, art: 'werkzeug', beleg: true });
+    expect(gueltig('expenses', auslage({ abgerechnet: true }))!.rec.abgerechnet).toBe(true);
+    expect(gueltig('expenses', auslage({ betragCent: 0 }))).not.toBeNull();
+    expect(gueltig('expenses', auslage({ betragCent: 100_000_000 }))).not.toBeNull();
+  });
+  it('Betrag: negativ, Kommazahl, zu groß, falscher Typ', () => {
+    for (const b of [-1, 10.5, 100_000_001, '5', null, NaN, Infinity]) expect(gueltig('expenses', auslage({ betragCent: b }))).toBeNull();
+  });
+  it('unbekannte Art, falsche Typen, fehlende Felder', () => {
+    expect(gueltig('expenses', auslage({ art: 'steuer' }))).toBeNull();
+    expect(gueltig('expenses', auslage({ art: 3 }))).toBeNull();
+    expect(gueltig('expenses', auslage({ beleg: 'ja' }))).toBeNull();
+    expect(gueltig('expenses', auslage({ regie: 1 }))).toBeNull();
+    expect(gueltig('expenses', auslage({ abgerechnet: 'x' }))).toBeNull();
+    expect(gueltig('expenses', auslage({ datum: '4.5.2026' }))).toBeNull();
+    expect(gueltig('expenses', auslage({ bezeichnung: 'x'.repeat(501) }))).toBeNull();
+    expect(gueltig('expenses', auslage({ lieferant: {} }))).toBeNull();
+    expect(gueltig('expenses', auslage({ projectId: '' }))).toBeNull();
+    const { art: _a, ...ohneArt } = auslage();
+    expect(gueltig('expenses', ohneArt)).toBeNull();
+  });
+  it('Baustelle mit und ohne stundensatzCent', () => {
+    expect(gueltig('projects', projekt())!.rec).not.toHaveProperty('stundensatzCent');
+    expect(gueltig('projects', projekt({ stundensatzCent: 6500 }))!.rec.stundensatzCent).toBe(6500);
+    expect(gueltig('projects', projekt({ stundensatzCent: 10_000_000 }))).not.toBeNull();
+    for (const s of [-1, 65.5, 10_000_001, '65']) expect(gueltig('projects', projekt({ stundensatzCent: s }))).toBeNull();
+  });
+  it('Profil mit und ohne stundensatzCent', () => {
+    expect(validateProfil({ name: 'A', firma: 'B', rundung: 5 })).toEqual({ name: 'A', firma: 'B', rundung: 5 });
+    expect(validateProfil({ name: 'A', firma: 'B', stundensatzCent: 7000 })).toEqual({ name: 'A', firma: 'B', rundung: 15, stundensatzCent: 7000 });
+    expect(validateProfil({ name: 'A', firma: 'B', stundensatzCent: -5 })).toBeNull();
+    expect(validateProfil({ name: 'A', firma: 'B', stundensatzCent: 1.5 })).toBeNull();
+  });
+  it('Blob-id mit :beleg und Löschvermerk für Auslagen', () => {
+    const blob = (id: string) => ({ id, projectId: 'p1', data: new ArrayBuffer(4), mime: 'image/jpeg' });
+    expect(gueltig('blobs', blob('e1:beleg'))).not.toBeNull();
+    expect(gueltig('blobs', blob('x'.repeat(100) + ':beleg'))).not.toBeNull();
+    expect(gueltig('blobs', blob('x'.repeat(100) + ':belegX'))).toBeNull();
+    expect(gueltig('blobs', blob('x'.repeat(100) + ':bg'))).not.toBeNull();
+    expect(validateTombstone({ key: 'expenses:e1', deletedAt: 5 }, NOW)).not.toBeNull();
+    expect(validateTombstone({ key: 'blobs:' + 'x'.repeat(100) + ':beleg', deletedAt: 5 }, NOW)).not.toBeNull();
+  });
+});

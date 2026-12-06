@@ -29,14 +29,15 @@ Abhängigkeiten zeigen nur nach unten. `src/sync/tracking.ts` darf `db.ts` nicht
 
 | Tabelle | Schlüssel / Indizes | Inhalt |
 |---|---|---|
-| projects | id, status, updatedAt | Baustelle, Kontakt, Gewerke, Status, abgerechnet |
+| projects | id, status, updatedAt | Baustelle, Kontakt, Gewerke, Status, abgerechnet, optional `stundensatzCent` |
 | times | id, projectId, datum | Stunden, Pause, Tätigkeit, Regie, km |
 | materials | id, projectId, datum | Material mit Menge/Einheit, Regie |
 | notes | id, projectId, datum | Notizen und offene Punkte |
 | photos | id, projectId, datum | Metadaten + Vorschaubild; Vollbild in `blobs` |
 | sketches | id, projectId, updatedAt | Vektordaten; gerendertes Bild in `blobs` |
-| blobs | id, projectId | Binärdaten (ArrayBuffer + MIME) |
+| blobs | id, projectId | Binärdaten (ArrayBuffer + MIME); Belegfoto einer Auslage unter `${id}:beleg` |
 | signatures | id, projectId | Kundenunterschrift je Berichtszeitraum |
+| expenses | id, projectId, datum | Auslagen mit Betrag in Cent (0 … 100 000 000), Art, Lieferant, Beleg-Flag, Regie |
 | protocols | id, projectId, datum | Ausgefüllte Protokolle (`values` je Feld-id der Vorlage) |
 | tombstones | key (`tabelle:id`), table | Löschvermerke für den Geräteabgleich |
 | settings | key | Profil, laufender Timer, letzte Sicherung |
@@ -57,6 +58,7 @@ Schemaänderungen: nur additiv über eine neue `db.version(n)`. Neue fachliche T
 - `merge.ts` entscheidet je Datensatz (`decide`): neuerer Stand gewinnt; ein Löschvermerk gewinnt, wenn er neuer ist als der Datensatz; bei Gleichstand bleibt der lokale.
 - Die Einspiel-Transaktion ist von den Hooks ausgenommen (`untrackCurrentTransaction`), damit Zeitstempel erhalten bleiben. Nur diese Transaktion: Eingaben in der Oberfläche während des Einspielens werden weiter gestempelt und erzeugen Löschvermerke.
 - `blobs` haben keinen eigenen Zeitstempel und folgen ihrem Foto bzw. ihrer Skizze (gleiche id, Skizzenhintergrund `id:bg`).
+- Belegfotos (`blobs` mit id `auslageId:beleg`) folgen ihrer Auslage: angelegt/ersetzt → Beleg aus der Sicherung, außer die neue Fassung hat `beleg: false` (lokaler Beleg wird entfernt); gelöscht → Beleg gelöscht; Auslage bleibt lokal → fehlender Beleg wird ergänzt, vorhandener nie überschrieben. `expenses` und das optionale `stundensatzCent` (Baustelle, Profil; ganze Zahl 0 … 10 000 000) werden wie die übrigen Daten geprüft; Sicherungen ohne diese Felder und Tabellen werden unverändert eingespielt.
 - Datensätze, deren Baustelle lokal nicht (mehr) existiert, werden nicht angelegt.
 - Löschvermerke werden nach Abschluss der löschenden Transaktion in einer eigenen geschrieben; so kann ein Vermerk das Löschen nie verhindern. Vermerke älter als 180 Tage werden beim Einspielen entfernt.
 - Einspielen ist alles oder nichts: Die Sicherung wird vollständig gelesen, je Zeile geprüft (`src/sync/validate.ts`, bei Protokollen auch rekursiv die Feldwerte: Text, Zahl, Prüfpunkt, Tabellenzeilen mit `_id`) und dekodiert, danach in einer Transaktion geschrieben. Das Aufräumen alter Löschvermerke danach hat ein eigenes `try/catch`; sein Scheitern meldet das bereits geschriebene Zusammenführen nicht als fehlgeschlagen. Ungültige Zeilen werden übersprungen und gezählt. Dateien über 500 MB werden abgelehnt; der Speicherbedarf liegt beim etwa 1,5- bis 2-Fachen der Dateigröße.

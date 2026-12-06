@@ -12,6 +12,9 @@
  *   Skizze (Blob-id = Foto-/Skizzen-id; Skizzenhintergrund `skizzenId:bg`): Wird das Elternteil angelegt oder ersetzt,
  *   wird der Blob aus der Sicherung übernommen; wird es gelöscht, wird der Blob gelöscht; bleibt es lokal, bleibt
  *   auch der Blob (fehlt er lokal, wird er ergänzt). Blobs werden nicht in MergeResult mitgezählt.
+ * - Belegfotos folgen ebenso ihrer Auslage (Blob-id `auslageId:beleg`): Auslage angelegt/ersetzt → Beleg aus der Sicherung,
+ *   außer die neue Fassung hat `beleg: false` (dann wird der lokale Beleg entfernt); Auslage gelöscht → Beleg gelöscht;
+ *   Auslage bleibt lokal → fehlender Beleg wird ergänzt, ein vorhandener nie überschrieben.
  * - Datensätze, deren Baustelle (projectId) lokal nicht existiert (z. B. dort gelöscht), werden nicht angelegt.
  * - settings: `profil` nur, wenn lokal noch leer; `timer` und `letzteSicherung` nie (gehören zum Gerät).
  * - Die Einspiel-Transaktion ist von den Änderungs-Hooks ausgenommen (untrackCurrentTransaction), damit Zeitstempel erhalten
@@ -80,7 +83,7 @@ export function decide(local: Rec | undefined, incoming: Rec | undefined, localD
   return local ? 'behalten' : 'nichts';
 }
 
-const FACH_TABELLEN = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'signatures', 'protocols'] as const;
+const FACH_TABELLEN = ['projects', 'times', 'materials', 'notes', 'photos', 'sketches', 'signatures', 'protocols', 'expenses'] as const;
 const CHUNK = 40; // klein halten: Fotos sind groß
 
 export interface MergeOptions {
@@ -166,7 +169,7 @@ export async function runPrepared(p: PreparedMerge, opts: { dryRun?: boolean } =
   const incomingTombs = new Map<string, number>();
   for (const t of p.tombstones) incomingTombs.set(t.key, t.deletedAt);
 
-  const scope = [db.projects, db.times, db.materials, db.notes, db.photos, db.sketches, db.blobs, db.signatures, db.protocols, db.tombstones, db.settings];
+  const scope = [db.projects, db.times, db.materials, db.notes, db.photos, db.sketches, db.blobs, db.signatures, db.protocols, db.expenses, db.tombstones, db.settings];
 
   return db.transaction(write ? 'rw' : 'r', scope, async () => {
     untrackCurrentTransaction();
@@ -176,6 +179,9 @@ export async function runPrepared(p: PreparedMerge, opts: { dryRun?: boolean } =
     const projectIds = new Set<string>((await db.projects.toCollection().primaryKeys()) as string[]);
     // Ergebnis je Foto/Skizze für die Blob-Regel: 'put' (angelegt/ersetzt), 'del' (gelöscht), sonst bleibt lokal.
     const parentOutcome = new Map<string, 'put' | 'del'>();
+    // Belegfoto: gleiche Regel je Auslage; zusätzlich merken, ob die neue Fassung überhaupt einen Beleg hat.
+    const expenseOutcome = new Map<string, 'put' | 'del'>();
+    const ohneBeleg = new Set<string>();
 
     for (const name of FACH_TABELLEN) {
       const rows = p.rows[name] ?? []; // fehlende Tabelle = leer; Löschvermerke der Sicherung gelten trotzdem
@@ -209,11 +215,16 @@ export async function runPrepared(p: PreparedMerge, opts: { dryRun?: boolean } =
           else result.aktualisiert++;
           if (name === 'projects') projectIds.add(id);
           if (name === 'photos' || name === 'sketches') parentOutcome.set(id, 'put');
+          if (name === 'expenses') {
+            expenseOutcome.set(id, 'put');
+            if (rec.beleg === false) ohneBeleg.add(id);
+          }
           if (puts.length >= CHUNK) await flush();
         } else if (action === 'loeschen') {
           dels.push(id);
           result.geloescht++;
           if (name === 'photos' || name === 'sketches') parentOutcome.set(id, 'del');
+          if (name === 'expenses') expenseOutcome.set(id, 'del');
           if (name === 'projects') projectIds.delete(id);
         } else {
           result.behalten++;
@@ -230,6 +241,7 @@ export async function runPrepared(p: PreparedMerge, opts: { dryRun?: boolean } =
           dels.push(id);
           result.geloescht++;
           if (name === 'photos' || name === 'sketches') parentOutcome.set(id, 'del');
+          if (name === 'expenses') expenseOutcome.set(id, 'del');
           if (name === 'projects') projectIds.delete(id);
         }
       }
@@ -241,6 +253,18 @@ export async function runPrepared(p: PreparedMerge, opts: { dryRun?: boolean } =
       for (const rec of p.rows.blobs ?? []) {
         const id = rec.id as string;
         incomingBlobIds.add(id);
+        if (id.endsWith(':beleg')) {
+          const eid = id.slice(0, -6);
+          const o = expenseOutcome.get(eid);
+          if (o === 'put') {
+            if (!ohneBeleg.has(eid)) await db.blobs.put(rec as never);
+          } else if (o === undefined && !(await db.blobs.get(id))) {
+            // Auslage bleibt lokal: Beleg nur ergänzen, wenn er lokal fehlt und die Auslage einen Beleg verzeichnet.
+            const lokal = await db.expenses.get(eid);
+            if (lokal?.beleg) await db.blobs.put(rec as never);
+          }
+          continue;
+        }
         const parent = id.endsWith(':bg') ? id.slice(0, -3) : id;
         const outcome = parentOutcome.get(parent);
         if (outcome === 'put') {
@@ -250,6 +274,9 @@ export async function runPrepared(p: PreparedMerge, opts: { dryRun?: boolean } =
           const hasParent = (await db.photos.where('id').equals(parent).count()) + (await db.sketches.where('id').equals(parent).count()) > 0;
           if (hasParent && !(await db.blobs.get(id))) await db.blobs.put(rec as never);
         }
+      }
+      for (const [eid, outcome] of expenseOutcome) {
+        if (outcome === 'del' || ohneBeleg.has(eid)) await db.blobs.delete(`${eid}:beleg`);
       }
       for (const [parent, outcome] of parentOutcome) {
         if (outcome === 'del') await db.blobs.bulkDelete([parent, `${parent}:bg`]);
