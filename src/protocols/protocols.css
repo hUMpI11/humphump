@@ -1,7 +1,7 @@
 /* Protokoll-Engine. Nur Variablen aus styles.css, Klassenpräfix proto-. */
 
-.proto-form { display: flex; flex-direction: column; gap: var(--sp-4); }
-.proto-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+.proto-form { display: flex; flex-direction: column; gap: var(--pad); }
+.proto-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--pad); }
 .proto-section { display: flex; flex-direction: column; gap: var(--sp-3); }
 .proto-section > h2 { font-size: var(--fs-l); }
 .proto-unit { color: var(--muted); font-weight: 400; }
@@ -16,7 +16,7 @@
 .proto-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
 .proto-choice button {
   min-height: var(--touch-lg); padding: var(--sp-2); border-radius: var(--radius-m); text-align: center; font-weight: var(--fw-semi); font-size: var(--fs-m);
-  background: var(--surface-2); border: 2px solid var(--line);
+  background: var(--surface-2); border: 2px solid transparent;
 }
 .proto-choice.small { gap: var(--sp-1); }
 .proto-choice.small button { min-height: var(--touch); font-size: var(--fs-s); border-radius: var(--radius-s); padding: var(--sp-1); }
@@ -37,7 +37,7 @@
   display: flex; align-items: center; min-height: var(--input-h); padding: var(--sp-3); border-radius: var(--radius-s);
   background: var(--accent-soft); color: var(--accent); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums;
 }
-.proto-sums { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4); }
+.proto-sums { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3) var(--pad); }
 .proto-sums > div { display: flex; justify-content: space-between; gap: var(--sp-3); font-weight: var(--fw-semi); }
 .proto-add { width: 100%; }
 .proto-quelle { display: flex; flex-direction: column; gap: var(--sp-2); }

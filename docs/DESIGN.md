@@ -1,12 +1,14 @@
 # Designsystem
 
+Richtung: schlicht wie eine Standard-iPhone-App (Apple Human Interface Guidelines, Vorbilder Einstellungen, Erinnerungen, Kontakte): gruppierter grauer Grund, weiße Gruppen ohne Schatten und Rahmen, Haarlinien, ein Akzent in iOS-Blau, Systemschrift mit 17 px Fließtext.
+
 Eine Quelle: `:root` in `src/styles.css` (Hell) und der `prefers-color-scheme: dark`-Block direkt darunter. Komponenten-CSS (`styles.css`, `protocols/protocols.css`) verwendet nur `var(--…)`.
 
 ## Tokens
 | Gruppe | Tokens | Bedeutung |
 |---|---|---|
-| Fläche | `--bg`, `--surface`, `--surface-2` | Seitengrund, Karte/Eingabe, Knopf/Chip/Segment-Grund |
-| Text | `--text`, `--muted` | Haupttext, Zweittext (beide >= 4,5:1 auf allen drei Flächen) |
+| Fläche | `--bg`, `--surface`, `--surface-2`, `--thumb`, `--bar` | Gruppengrund (iOS #F2F2F7 / schwarz), weiße Gruppe (#1C1C1E dunkel), Füllung von Chip und Segment-Spur, Segment-Daumen, durchscheinende Tab-Leiste (mit undurchsichtigem Rückfall) |
+| Text | `--text`, `--muted` | Haupttext, Zweittext (beide >= 4,5:1 auf allen Flächen; das iOS-Grau #8E8E93 ist dafür zu hell und wurde abgedunkelt) |
 | Linien | `--line`, `--line-strong` | Trenner; Rand von Eingaben und Bedienelementen (>= 3:1) |
 | Akzent | `--accent`, `--accent-text`, `--accent-soft` | Hauptaktion, Text darauf, Auswahlgrund |
 | Status | `--success(-bg)`, `--warn-bg/-text`, `--danger(-bg)`, `--danger-solid(-text)` | Erfolg, Warnung, Fehler/Löschen; Text liegt immer dabei, Farbe allein trägt nie die Bedeutung |
@@ -15,10 +17,10 @@ Eine Quelle: `:root` in `src/styles.css` (Hell) und der `prefers-color-scheme: d
 | Radien | `--radius-s/-m`, `--radius`, `--radius-l`, `--radius-pill` | |
 | Schrift | `--fs-xs` … `--fs-num`, `--fw-*`, `--font` | rem-Stufen, Systemschrift |
 | Maße | `--touch` (44 px), `--touch-lg`, `--input-h`, `--tabbar-h`, `--page-max`, `--sidebar-w`, `--sheet-max` | |
-| Sonstiges | `--shadow-*`, `--overlay`, `--ease`, `--sat/sab/sal/sar` | |
+| Sonstiges | `--shadow-thumb/-float` (Karten haben keinen Schatten), `--overlay`, `--ease`, `--sat/sab/sal/sar` | |
 
 ## Komponenten
-Kopfzeile (`.header`, `.hbtn`), Tab-Leiste (`.tabbar`: unten am iPhone, oben am iPad), Karte (`.card`, `.block`, `.stat`), Liste (`.rows`/`.row`, `.group`), Chip (`.chip`, `.chip.warn`, `.chip.billed`, `.chip.on`), Segment (`.segmented`), Knöpfe (`.btn`, `.btn.primary`, `.btn.danger`, `.link`), Formular (`.field`, Eingaben), Formular-Dialog (`.sheet`), Hinweis (`.warnbox`), Kennzahl (`.num`: `tabular-nums`). Protokolle: `.proto-*`.
+Kopfzeile (`.header`: Large Title auf der Startseite, sonst schlanke Navigationsleiste mit Zurück-Pfeil in Akzent), Liste „inset grouped“ (`.rows`, `.cards`, `.card`: abgerundete Gruppe, eingerückte Haarlinie, Chevron bei Zeilen die weiterführen), Segment (`.segmented`: graue Spur, weißer Daumen), Tab-Leiste (`.tabbar`: unten am iPhone, oben am iPad), Karte (`.block`, `.stat`), Zeile (`.row`, `.group` mit Überschrift in Großbuchstaben), Chip (`.chip`, `.chip.warn`, `.chip.billed`, `.chip.on`), Knöpfe (`.btn`: Textknopf in Akzent, nur `.btn.primary` gefüllt, `.btn.danger` roter Text, `.link`), Formular (`.field`, Eingaben), Formular (`.sheet`: unter 700 px vollflächig bis unter die Statusleiste mit „Abbrechen“ links und Titel mittig, Speichern/Löschen am unteren Rand; ab 700 px mittiger Dialog), Hinweis (`.warnbox`), Kennzahl (`.num`: `tabular-nums`). Protokolle: `.proto-*`.
 
 ## Regeln
 - Keine Farb-, Abstands-, Radius- oder Schriftwerte in Komponenten-CSS; neue Werte zuerst als Token. Neue Farbe immer für Hell und Dunkel, Textpaare >= 4,5:1 (prüft `e2e/design.spec.ts`).

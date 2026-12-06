@@ -1,4 +1,4 @@
-import { test, expect, baustelleAnlegen, stundenDirekt, tab, hauptbereich } from './helpers';
+import { test, expect, baustelleAnlegen, stundenDirekt, tab, hauptbereich, istIpad } from './helpers';
 import type { Page } from '@playwright/test';
 
 /** Läuft in beiden Projekten (iPhone, iPad quer) und je in Hell und Dunkel. */
@@ -127,6 +127,49 @@ for (const schema of SCHEMAS) {
       for (const [a, b] of text) expect(kontrast(a, b), `${a} auf ${b} (${schema})`).toBeGreaterThanOrEqual(4.5);
       const bedienung: [string, string][] = [['line-strong', 'bg'], ['line-strong', 'surface'], ['accent', 'surface']];
       for (const [a, b] of bedienung) expect(kontrast(a, b), `${a} auf ${b} (${schema})`).toBeGreaterThanOrEqual(3);
+    });
+
+    test('Vorschlags-Chips im Stundenformular fließen nebeneinander', async ({ page }) => {
+      await seed(page);
+      await page.getByRole('button', { name: 'Stunden eintragen' }).click();
+      const chips = page.locator('.sheet .suggest button.chip');
+      await expect(chips.nth(1)).toBeVisible();
+      const tops = await chips.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(tops.filter((t) => t === tops[0]).length, 'mindestens zwei Chips in der ersten Zeile').toBeGreaterThanOrEqual(2);
+    });
+
+    test('iPad: Tab-Beschriftungen sind nicht abgeschnitten', async ({ page }, info) => {
+      test.skip(!istIpad(info.project.name), 'nur iPad');
+      await seed(page);
+      const abgeschnitten = await page.locator('.main .tabbar a span').evaluateAll((els) =>
+        els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent),
+      );
+      expect(abgeschnitten).toEqual([]);
+    });
+
+    test('Formular deckt am schmalen Bildschirm alles ab, am iPad bleibt es ein Dialog', async ({ page }) => {
+      await seed(page);
+      await page.getByRole('button', { name: 'Stunden eintragen' }).click();
+      const sheet = page.locator('.sheet');
+      await expect(sheet).toBeVisible();
+      const r = await page.evaluate(() => {
+        const b = document.querySelector('.sheet')!.getBoundingClientRect();
+        const oben = document.elementFromPoint(window.innerWidth / 2, 3);
+        return { top: b.top, left: b.left, width: b.width, height: b.height, w: window.innerWidth, h: window.innerHeight, obenImSheet: !!oben?.closest('.sheet') };
+      });
+      if (r.w < 700) {
+        expect(r.top).toBeLessThanOrEqual(0.5);
+        expect(r.height).toBeGreaterThanOrEqual(r.h - 1);
+        expect(r.width).toBeGreaterThanOrEqual(r.w - 1);
+        expect(r.obenImSheet, 'oben liegt kein Seiteninhalt frei').toBe(true);
+      } else {
+        expect(r.height).toBeLessThan(r.h);
+      }
+      // Speichern liegt am unteren Rand der Fläche (Daumen), nicht mitten im Formular
+      const speichern = page.getByRole('button', { name: 'Speichern', exact: true });
+      await speichern.scrollIntoViewIfNeeded();
+      const sb = (await speichern.boundingBox())!;
+      expect(sb.y + sb.height).toBeGreaterThan(r.h * 0.6);
     });
 
     test('Formulare und Unterschrift hängen weiterhin direkt an body', async ({ page }) => {
