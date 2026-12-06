@@ -18,6 +18,7 @@ Die Hauptsession hat das Gerüst angelegt (Schema, Vertragstypen, Routen, leere 
 | [H](H-nachpruefung.md) | infra-connectivity | Restpunkte aus der Nachprüfung (kein kritischer/hoher Befund offen) |
 | [I](I-stunden-gliedern.md) | ui-designer | Rückmeldung aus dem ersten echten Einsatz: Stunden gliedern, Stunden im Bautagesbericht |
 | [J](J-stunden-uebernehmen.md) | ui-designer | Bautagesbericht: Stunden vom Tag aus dem Stunden-Reiter übernehmen |
+| [K](K-design.md) | ui-designer | Design überarbeiten: zentrales Designsystem, baustellentauglich |
 
 ## Für alle Aufträge gilt
 
