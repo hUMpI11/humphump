@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Project } from '../db';
 import { go } from '../lib/router';
+import { rasterStandard } from '../lib/sketch';
 import { fmtDate, isoDate, uid } from '../lib/util';
 import { BufferImg, Empty, Fab } from '../components/ui';
 
@@ -11,13 +12,17 @@ export default function SketchTab({ project }: { project: Project }) {
     const id = uid();
     const now = Date.now();
     const landscape = window.innerWidth > window.innerHeight;
+    const width = landscape ? 1600 : 1200;
+    const height = landscape ? 1200 : 1600;
     await db.sketches.add({
       id,
       projectId: project.id,
       titel: '',
-      width: landscape ? 1600 : 1200,
-      height: landscape ? 1200 : 1600,
+      width,
+      height,
       strokes: [],
+      // Neue freie Skizzen: Raster sichtbar, Einrasten an, 1 Kästchen = 0,5 m.
+      raster: rasterStandard(width, height),
       hasBackground: false,
       thumb: null,
       createdAt: now,

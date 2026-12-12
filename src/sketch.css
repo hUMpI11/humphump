@@ -1,0 +1,51 @@
+/* Skizzen-Editor: Werkzeuge, schwebende Bedienelemente, Symbolpalette. Nur Tokens aus styles.css. */
+
+.sk-wrap { flex: 1; min-height: 0; position: relative; display: flex; }
+.sk-wrap .stage { flex: 1; min-width: 0; }
+.paper { will-change: transform; }
+
+.editor .editor-tools { gap: var(--sp-1); }
+.editor .editor-tools .toolgroup { gap: 0; }
+
+/* Leiste über der Zeichenfläche: Maßstab links, Ansicht-Knöpfe rechts (verdecken so nichts) */
+.sk-leiste { display: flex; align-items: center; gap: var(--sp-1); background: var(--bg); padding: 0 calc(var(--sp-2) + var(--sar)) var(--sp-1) calc(var(--sp-2) + var(--sal)); }
+.sk-seite { display: flex; gap: var(--sp-1); margin-left: auto; }
+.sk-rund { width: var(--touch); height: var(--touch); display: grid; place-items: center; border-radius: var(--radius-m); background: var(--surface-2); color: var(--text); flex: none; }
+.sk-rund.on { background: var(--accent); color: var(--accent-text); }
+.sk-rund:active { filter: brightness(0.92); }
+
+.sk-chip { min-height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--radius-m); background: var(--surface-2); color: var(--text); font-size: var(--fs-s); font-weight: var(--fw-semi); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sk-hud { position: absolute; left: 50%; bottom: calc(var(--sp-5) + var(--touch) + var(--sp-3)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--sp-3); max-width: calc(100% - 2rem); padding: var(--sp-2) var(--sp-4); border-radius: var(--radius-pill); background: var(--text); color: var(--bg); font-size: var(--fs-m); font-weight: var(--fw-semi); font-variant-numeric: tabular-nums; pointer-events: none; text-align: center; }
+.sk-hud-knopf { pointer-events: auto; min-height: var(--touch); padding: 0 var(--sp-2); color: var(--bg); text-decoration: underline; }
+
+/* Aktionsleiste für das gewählte Element */
+.sk-aktionen { position: absolute; left: 50%; bottom: var(--sp-3); transform: translateX(-50%); display: flex; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-float); max-width: calc(100% - 1rem); }
+.sk-aktion { min-height: var(--touch); min-width: var(--touch); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); padding: 0 var(--sp-3); border-radius: var(--radius-s); color: var(--accent); font-weight: var(--fw-semi); font-size: var(--fs-body); white-space: nowrap; }
+.sk-aktion.danger { color: var(--danger); }
+.sk-aktion:active { background: var(--surface-2); }
+
+/* Symbolpalette: seitlich wischbar, damit sie die Zeichenfläche nicht verkleinert */
+.sk-palette { display: flex; gap: var(--sp-1); flex-basis: 100%; overflow-x: auto; touch-action: pan-x; padding-bottom: var(--sp-1); scrollbar-width: none; }
+.sk-palette::-webkit-scrollbar { display: none; }
+.sk-symbol { flex: none; width: 5.25rem; min-height: var(--touch); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-1); border-radius: var(--radius-s); color: var(--text); font-size: var(--fs-xs); line-height: 1.15; }
+.sk-symbol span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-symbol.on { background: var(--accent-soft); color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
+.sk-vorschau { width: 2.25rem; height: 2.25rem; background: var(--paper); border-radius: var(--radius-s); }
+
+/* Raster und Maßstab (Sheet) */
+.sk-einst { gap: var(--sp-4); }
+.sk-massstab-gross { font-size: var(--fs-num); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.sk-block { background: var(--bg); border-radius: var(--radius); overflow: hidden; }
+.sk-zeile { width: 100%; min-height: var(--touch); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); text-align: left; color: var(--text); }
+.sk-zeile + .sk-zeile { border-top: 1px solid var(--line); }
+.sk-schalter { position: relative; flex: none; width: 3rem; height: 1.75rem; border-radius: var(--radius-pill); background: var(--line-strong); }
+.sk-schalter::after { content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.75rem - 4px); height: calc(1.75rem - 4px); border-radius: 50%; background: var(--thumb); box-shadow: var(--shadow-thumb); }
+.sk-schalter.on { background: var(--success); }
+.sk-schalter.on::after { left: calc(100% - 1.75rem + 2px); }
+.sk-gruppe { display: flex; flex-direction: column; gap: var(--sp-2); }
+.sk-gruppe h3 { font-size: var(--fs-s); font-weight: var(--fw-medium); color: var(--muted); text-transform: uppercase; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-schalter, .sk-schalter::after { transition: background-color var(--ease), left var(--ease); }
+}

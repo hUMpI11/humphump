@@ -38,3 +38,6 @@ Am iPhone legt iOS bei Web-Apps vom Home-Bildschirm einen weichgezeichneten Stre
 
 Lösung: Im Modus `display-mode: standalone` setzt `--sat-luft` einen festen Zusatzabstand von 1,5 rem über Kopfzeile, Formular-Kopf, Skizzen-Editor und Unterschrift. Am Gerät bestätigt: Titel scharf. Die Diagnosezeile in den Einstellungen zeigt Modus, Einrückung und Zusatzabstand – bei künftigen iOS-Änderungen dort zuerst nachsehen.
 
+
+## Skizze (Auftrag O)
+Eigene Styles in `src/sketch.css`, nur Tokens. Aufbau des Editors: Kopfzeile (Fertig, Titel, Rückgängig, Wiederholen, Mehr), Leiste „Maßstab / Einpassen / Raster / Lineal“ über der Zeichenfläche (verdeckt nichts), Zeichenfläche mit Ebenen Foto, Raster, Zeichnung, Hilfsebene (Auswahl, Lineal; nie im gespeicherten Bild), unten Werkzeuge (8, je 44 px), Strichstärke, Farben; bei „Symbol“ zusätzlich die wischbare Palette. „Mehr“ öffnet Raster, Einrasten, Rastergröße, Maßstab, Kalibrieren, Skizze löschen. Zoom und Verschieben mit zwei Fingern (Mausrad am Desktop) als CSS-Transformation, „Einpassen“ setzt zurück. Canvas-Farben (Raster, Lineal, Auswahl, Symbol-Saum) sind wie bei den anderen Leinwänden bewusst feste Werte, damit der Export unabhängig vom Modus gleich ist. Symbolgröße steckt in `Stroke.width` (Größe = Breite × 10), damit der Datenvertrag kein Zusatzfeld braucht.
