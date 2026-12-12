@@ -398,10 +398,16 @@ export function strichBox(s: Stroke, edge: number): Box {
     const ys = ecken.map(([x, y]) => pts[0][1] + x * Math.sin(w) + y * Math.cos(w));
     return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
   }
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
+  // Schleife statt Math.min(...xs): sehr lange Striche sprengen sonst die Argumentgrenze (RangeError).
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
   const pad = s.width / 2 + (s.tool === 'mass' ? massTextSize(s, edge) : 0);
-  return { x0: Math.min(...xs) - pad, y0: Math.min(...ys) - pad, x1: Math.max(...xs) + pad, y1: Math.max(...ys) + pad };
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
 }
 
 export function verschiebe(s: Stroke, dx: number, dy: number): Stroke {

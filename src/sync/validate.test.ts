@@ -227,6 +227,12 @@ describe('Auslagen und Stundensatz', () => {
 describe('Skizzen ab Version 0.4: Bemaßung, Symbole, Raster', () => {
   const basis = { id: 's1', projectId: 'p1', titel: 'Plan', width: 1200, height: 1600, hasBackground: false, thumb: null, createdAt: 1, updatedAt: 2 };
   const linie = { tool: 'line', color: '#111111', width: 4, points: [[0, 0], [100, 0]] };
+  it('Grenzen gegen präparierte Sicherungen: Leinwand, Rasterzelle, leere Text-/Linienstriche', () => {
+    expect(validateRecord('sketches', { ...basis, width: 8192, height: 8192, strokes: [] }, 10)).toBeNull();
+    expect(validateRecord('sketches', { ...basis, strokes: [], raster: { zelle: 1, meterProZelle: 0.5, sichtbar: true, einrasten: true } }, 10)).toBeNull();
+    expect(validateRecord('sketches', { ...basis, strokes: [{ tool: 'text', color: '#000', width: 4, points: [], text: 'x' }] }, 10)).toBeNull();
+    expect(validateRecord('sketches', { ...basis, strokes: [{ tool: 'line', color: '#000', width: 4, points: [] }] }, 10)).toBeNull();
+  });
   it('alte Skizzen ohne Raster und ohne neue Werkzeuge bleiben unverändert gültig', () => {
     const g = validateRecord('sketches', { ...basis, strokes: [linie] }, 10);
     expect(g?.rec.strokes).toEqual([linie]);

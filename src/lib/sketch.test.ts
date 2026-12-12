@@ -410,3 +410,13 @@ describe('Vertrag: gespeicherte Skizze besteht die Prüfung beim Einspielen', ()
     expect(r!.rec.raster).toEqual(raster);
   });
 });
+
+describe('strichBox bei sehr langen Strichen', () => {
+  it('wirft nicht bei 300.000 Punkten', async () => {
+    const { strichBox } = await import('./sketch');
+    const points = Array.from({ length: 300_000 }, (_, i) => [i % 1000, Math.floor(i / 1000)] as [number, number]);
+    const b = strichBox({ tool: 'pen', color: '#000', width: 2, points }, 1600);
+    expect(b.x0).toBe(-1);
+    expect(b.x1).toBe(1000);
+  });
+});

@@ -33,6 +33,9 @@ Hier steht, was nur ein Mensch entscheiden oder erledigen kann (`CLAUDE.md`, Reg
 18. **Stundensatz je Mitarbeiter oder Gewerk?** Heute gilt ein Satz je Baustelle für alle Stunden.
 19. **Unterschrift und spätere Änderungen:** Der Bericht weist darauf hin, wenn nach der Unterschrift etwas erfasst oder geändert wurde. Eine strengere Lösung (Unterschrift nur für einen festgehaltenen Stand) wäre möglich, falls Berichte als Nachweis gegenüber Kunden dienen sollen.
 20. **Anzeige im Bericht:** Die Abrechnung rechnet exakt mit Minuten; angezeigt werden auf zwei Stellen gerundete Stunden (7 h 20 min erscheint als 7,33 h). Nachgerechnet kann das um wenige Cent abweichen – Hinweis oder Anzeige als „h:mm“ gewünscht?
+21. **Elektro-Kataloge (seit 0.4):** Tätigkeiten (27) und Material (57) samt Reihenfolge der Schnellauswahl sind ein Vorschlag, nicht vom Elektriker geprüft. Bitte durchsehen; was man selbst erfasst, rückt automatisch nach vorn. Änderungen in `src/gewerke.ts`.
+22. **Skizzen-Symbole:** „Taster“ und „CEE-Steckdose“ sind vereinfacht gezeichnet. Passen die Symbole so, oder sollen sie näher an die gewohnte Darstellung (DIN EN 60617)?
+23. **Gewerk im CSV-Export:** Die Spalte „Gewerk“ bleibt (Daten unverändert). Weglassen?
 
 ## Manuelle Schritte
 
@@ -44,3 +47,5 @@ Hier steht, was nur ein Mensch entscheiden oder erledigen kann (`CLAUDE.md`, Reg
    Zuvor notiert:  Branch-Schutz für `main`, Dependabot und Secret-Scanning einschalten, Zwei-Faktor-Anmeldung für alle mit Schreibrecht, Workflows aus Forks nur nach Freigabe ausführen. Die Actions im Workflow sind per Versions-Tag eingebunden, nicht per Commit-SHA; Dependabot kann das übernehmen.
 6. **Geräte absichern:** Sperrcode auf iPhone und iPad (damit sind die Daten auf dem Gerät verschlüsselt), „Wo ist?“ aktiv.
 7. **Nach einem Update mit präparierten Dateien gegenprüfen** ist automatisiert (`e2e/einspielen-haertung.spec.ts`); auf echten Geräten einmal mit einer großen echten Sicherung wiederholen.
+8. **Ab 0.4: erst beide Geräte aktualisieren, dann abgleichen.** Eine ältere App-Version lehnt Skizzen mit Bemaßung, Symbolen oder Raster beim Einspielen ab (sie kennt das Format nicht). Also iPad und iPhone zuerst öffnen, bis in den Einstellungen „0.4.0“ steht.
+9. **Skizze am Gerät ausprobieren:** Zoomen/Verschieben mit zwei Fingern, Apple Pencil (nur der Stift zeichnet, der Finger verschiebt), Lineal mit dem Finger drehen. Das ließ sich im Test-Browser nur eingeschränkt nachstellen.
