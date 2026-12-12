@@ -6,7 +6,15 @@ import { ZEICHENFLAECHE, anzahl, expect, hauptbereich, sicherungErstellen, tab, 
 
 /** Zeichenflächen-Koordinaten (Einheiten der Skizze) → Bildschirm. */
 async function bildschirm(flaeche: Locator, p: [number, number]): Promise<[number, number]> {
-  const box = (await flaeche.boundingBox())!;
+  // Beim Werkzeugwechsel (z. B. Symbol-Palette zu) passt ein ResizeObserver die Fläche einen Frame später an.
+  // Erst messen, wenn die Lage über zwei Frames gleich bleibt – sonst trifft der Test daneben.
+  let box = (await flaeche.boundingBox())!;
+  for (let i = 0; i < 20; i++) {
+    await flaeche.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const neu = (await flaeche.boundingBox())!;
+    if (neu.x === box.x && neu.y === box.y && neu.width === box.width && neu.height === box.height) break;
+    box = neu;
+  }
   const [w, h] = await flaeche.evaluate((c: HTMLCanvasElement) => [c.width, c.height]);
   return [box.x + (p[0] * box.width) / w, box.y + (p[1] * box.height) / h];
 }
