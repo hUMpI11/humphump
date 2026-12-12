@@ -30,7 +30,7 @@ async function notiz(page: Page, titel: string) {
 test.describe('Geräteabgleich per Sicherungsdatei', () => {
   test('Änderungen und Löschungen wandern mit; ältere Sicherung überschreibt nichts Neueres', async ({ page, browser }, info) => {
     // Gerät A legt an.
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '3', 'Rohinstallation');
     await tab(page, 'Notizen');

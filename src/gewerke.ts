@@ -1,5 +1,7 @@
 /**
- * Gewerke mit Vorschlagslisten. Das sind bewusst nur Eingabehilfen (Autovervollständigung),
+ * Gewerke mit Vorschlagslisten. In der Oberfläche wird nur noch Elektro genutzt; die übrigen Einträge
+ * bleiben, damit gespeicherte Daten (gewerk/gewerke) weiter einen Namen haben.
+ * Das sind bewusst nur Eingabehilfen (Autovervollständigung),
  * keine Pflichtkataloge – jede Firma arbeitet anders. Erweiterbar durch Einträge hier.
  */
 export interface Gewerk {
@@ -69,14 +71,30 @@ export const GEWERKE: Gewerk[] = [
   {
     id: 'elektro',
     name: 'Elektro',
+    // Die ersten acht sind die Schnellauswahl im Formular: das, was auf fast jeder Baustelle vorkommt.
     taetigkeiten: [
-      'Leitungen verlegt', 'Schlitze gestemmt', 'Dosen gesetzt', 'Verteiler verdrahtet', 'Schalter / Steckdosen montiert',
-      'Leuchten montiert', 'Kabeltrasse montiert', 'Messung / Prüfung (VDE)', 'Inbetriebnahme', 'Störungssuche',
+      'Leitungen verlegt', 'Schlitze gestemmt', 'Dosen gesetzt', 'Schalter / Steckdosen montiert', 'Verteiler verdrahtet',
+      'Leuchten montiert', 'Inbetriebnahme', 'Störungssuche',
+      'Leerrohre verlegt', 'Kernbohrung / Durchbruch', 'Kabel eingezogen', 'Kabeltrasse / Kabelrinne montiert', 'Kabelkanal montiert',
+      'Verteiler montiert', 'Verteiler beschriftet', 'Zählerschrank umgebaut', 'Bewegungsmelder montiert', 'Rauchmelder montiert',
+      'Netzwerkdosen aufgelegt', 'Patchfeld aufgelegt', 'Geräte angeschlossen', 'Herd / Backofen angeschlossen', 'Wallbox montiert',
+      'Messung / Prüfung (VDE)', 'Prüfprotokoll erstellt', 'Reparatur', 'Einweisung Kunde',
     ],
+    // Die ersten acht sind die Schnellauswahl im Formular.
     material: [
-      ['NYM-J 3x1,5', 'm'], ['NYM-J 5x1,5', 'm'], ['NYM-J 3x2,5', 'm'], ['NYM-J 5x2,5', 'm'], ['Leerrohr M20', 'm'],
-      ['Schalterdose', 'Stk'], ['Abzweigdose', 'Stk'], ['Steckdose', 'Stk'], ['Schalter', 'Stk'], ['LS-Schalter B16', 'Stk'],
-      ['FI-Schutzschalter', 'Stk'], ['Wago-Klemme', 'Stk'], ['Kabelrinne', 'm'], ['Datenkabel Cat.7', 'm'], ['Kabelbinder', 'Pkg'],
+      ['NYM-J 3x1,5', 'm'], ['NYM-J 5x1,5', 'm'], ['NYM-J 3x2,5', 'm'], ['Leerrohr M20', 'm'], ['Unterputzdose', 'Stk'],
+      ['Schaltereinsatz Aus', 'Stk'], ['Steckdoseneinsatz', 'Stk'], ['Wago-Klemme', 'Stk'],
+      ['NYM-J 5x2,5', 'm'], ['NYM-J 5x6', 'm'], ['NYM-J 5x10', 'm'],
+      ['NYY-J 5x16', 'm'], ['H07V-K 1,5 mm²', 'm'], ['H07V-K 2,5 mm²', 'm'], ['H07V-K 6 mm²', 'm'],
+      ['Leerrohr M16', 'm'], ['Leerrohr M25', 'm'], ['Flexrohr M20', 'm'],
+      ['Hohlwanddose', 'Stk'], ['Geräteverbindungsdose', 'Stk'], ['Abzweigdose', 'Stk'], ['Aufputz-Feuchtraumdose', 'Stk'],
+      ['Schaltereinsatz Wechsel', 'Stk'], ['Serienschalter-Einsatz', 'Stk'], ['Taster-Einsatz', 'Stk'],
+      ['Rahmen 1-fach', 'Stk'], ['Rahmen 2-fach', 'Stk'], ['Rahmen 3-fach', 'Stk'], ['Abdeckung / Wippe', 'Stk'],
+      ['LS-Schalter B16', 'Stk'], ['LS-Schalter C16', 'Stk'], ['LS-Schalter B10', 'Stk'], ['RCD 40/0,03 A', 'Stk'], ['RCBO B16', 'Stk'],
+      ['Hauptschalter', 'Stk'], ['Überspannungsschutz', 'Stk'], ['Reihenklemme', 'Stk'], ['Aderendhülsen', 'Pkg'],
+      ['Kabelkanal', 'm'], ['Kabelrinne', 'm'], ['Kabelschelle', 'Stk'], ['Kabelbinder', 'Pkg'], ['Dübel', 'Pkg'], ['Schrauben', 'Pkg'],
+      ['Datenkabel Cat.7', 'm'], ['Datenkabel Cat.6A', 'm'], ['Netzwerkdose', 'Stk'], ['Patchfeld', 'Stk'], ['Patchkabel', 'Stk'],
+      ['Leuchte', 'Stk'], ['Bewegungsmelder', 'Stk'], ['Rauchmelder', 'Stk'], ['Isolierband', 'Rolle'],
     ],
   },
   {
@@ -130,6 +148,9 @@ export const GEWERKE: Gewerk[] = [
     material: [['Kleinmaterial', 'psch'], ['Befestigungsmaterial', 'psch'], ['Entsorgung', 'psch']],
   },
 ];
+
+/** Die App ist auf Elektro ausgerichtet: neue Einträge bekommen immer dieses Gewerk (alte Werte bleiben unverändert). */
+export const STANDARD_GEWERK = 'elektro';
 
 const byId = new Map(GEWERKE.map((g) => [g.id, g]));
 

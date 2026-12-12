@@ -21,7 +21,7 @@ test.describe('Startseite', () => {
   });
 
   test('Stunden heute und Woche, Schnellstart und Verwerfen', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '3');
     await stundenDirekt(page, '1,5');
@@ -45,7 +45,7 @@ test.describe('Startseite', () => {
   });
 
   test('Offene Punkte stehen an der Baustelle', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '1');
     await tab(page, 'Notizen');
@@ -58,7 +58,7 @@ test.describe('Startseite', () => {
   });
 
   test('Sicherungs-Erinnerung erscheint bei Daten ohne Sicherung und verschwindet danach', async ({ page }, testInfo) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '2');
     await page.goto('/#/');
@@ -70,7 +70,7 @@ test.describe('Startseite', () => {
   });
 
   test('Abschließen, Rechnung offen, abgerechnet', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await page.getByRole('button', { name: 'Baustelle abschließen' }).click();
     await expect(hauptbereich(page).getByText('Rechnung offen')).toBeVisible();
 
@@ -86,8 +86,8 @@ test.describe('Startseite', () => {
   });
 
   test('Suche filtert die Liste', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Familie Huber', gewerke: ['Sanitär'] });
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Bad Familie Huber' });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await page.goto('/#/');
     const karten = seitenleiste(page).locator('.project-card');
     await expect(karten).toHaveCount(2);
@@ -101,7 +101,7 @@ test.describe('Startseite', () => {
 
 test.describe('Wochenübersicht', () => {
   test('Summen je Baustelle mit Kilometern, Wochenwechsel', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Familie Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Familie Huber' });
     await tab(page, 'Stunden');
     await page.getByRole('button', { name: 'Stunden eintragen' }).click();
     await page.getByLabel('… oder Stunden direkt').fill('4');
@@ -121,7 +121,7 @@ test.describe('Wochenübersicht', () => {
   });
 
   test('Baustelle aus der Wochenübersicht erreichbar, Daten bleiben nach Neuladen', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Familie Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Familie Huber' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '2');
     await page.goto('/#/woche');
@@ -134,7 +134,7 @@ test.describe('Wochenübersicht', () => {
 test.describe('Layout', () => {
   test('iPad: Liste und Detail stehen nebeneinander', async ({ page }, testInfo) => {
     test.skip(!istIpad(testInfo.project.name), 'Zweispaltig nur im iPad-Format');
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
     const liste = (await seitenleiste(page).boundingBox())!;
     const detail = (await hauptbereich(page).boundingBox())!;
     expect(liste.width).toBeGreaterThan(100);
@@ -146,7 +146,7 @@ test.describe('Layout', () => {
 
   test('Telefon: Detail ersetzt die Liste', async ({ page }, testInfo) => {
     test.skip(istIpad(testInfo.project.name), 'Einspaltig nur im Telefon-Format');
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
     await expect(seitenleiste(page)).toBeHidden();
     await expect(hauptbereich(page)).toBeVisible();
   });

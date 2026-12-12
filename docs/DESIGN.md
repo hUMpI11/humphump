@@ -38,3 +38,9 @@ Am iPhone legt iOS bei Web-Apps vom Home-Bildschirm einen weichgezeichneten Stre
 
 Lösung: Im Modus `display-mode: standalone` setzt `--sat-luft` einen festen Zusatzabstand von 1,5 rem über Kopfzeile, Formular-Kopf, Skizzen-Editor und Unterschrift. Am Gerät bestätigt: Titel scharf. Die Diagnosezeile in den Einstellungen zeigt Modus, Einrückung und Zusatzabstand – bei künftigen iOS-Änderungen dort zuerst nachsehen.
 
+
+## Elektro-Fokus (Auftrag P)
+- Keine Gewerke-Oberfläche: neue Baustellen, Stunden und Material bekommen `STANDARD_GEWERK` (`'elektro'`, `src/gewerke.ts`). Gespeicherte Werte werden beim Bearbeiten nie überschrieben. Die übrigen Einträge in `GEWERKE` und alle Vorlagen bleiben nur registriert, damit alte Daten Namen und Vorlagen behalten.
+- Vorschlags-Chips (Tätigkeit, Material): die ersten acht Katalogeinträge sind die Schnellauswahl, danach „mehr …“. Chips erscheinen erst, wenn die eigenen Vorschläge geladen sind; sonst springt die Reihenfolge unter dem Finger um (und der Design-Test maß einen Zwischenstand).
+- Formulare als Seite (`.form.page`): Kinder haben volle Breite; die `auto`-Ränder von `.page > *` ließen Felder in der Flex-Spalte auf Inhaltsbreite schrumpfen.
+- Schnellaktionen: „Zeit starten“ steht in der Übersicht der Baustelle (ein Tipp), „Offenen Punkt anlegen“ in Notizen.

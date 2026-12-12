@@ -26,7 +26,7 @@ test.describe('Datenschutz und Notausgang', () => {
   });
 
   test('Einspielen fragt mit Vorschau nach und zeigt das Ergebnis; Abbrechen ändert nichts', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     const datei = join(tempOrdner(), 'a.json');
     await sicherungErstellen(page, datei);
     const dialoge = dialogTexte(page);
@@ -52,8 +52,8 @@ test.describe('Datenschutz und Notausgang', () => {
   });
 
   test('Alle Daten löschen leert alle Tabellen; Startseite zeigt den Leerzustand', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
-    await baustelleAnlegen(page, { name: 'Keller Meier', gewerke: ['MSR'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
+    await baustelleAnlegen(page, { name: 'Keller Meier' });
     const dialoge = dialogTexte(page);
     await page.goto('/#/einstellungen');
     await expect(hauptbereich(page).getByText('Gefahrenbereich')).toBeVisible();
@@ -73,7 +73,7 @@ test.describe('Datenschutz und Notausgang', () => {
       navigator.canShare = () => true;
       navigator.share = () => Promise.reject(new DOMException('abgebrochen', 'AbortError'));
     });
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     const dialoge = dialogTexte(page);
     await page.goto('/#/einstellungen');
     await page.getByRole('button', { name: 'Alle Daten auf diesem Gerät löschen' }).click();
@@ -85,7 +85,7 @@ test.describe('Datenschutz und Notausgang', () => {
   });
 
   test('Alle Daten löschen ohne Sicherung nur nach ausdrücklicher Bestätigung', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     await page.goto('/#/einstellungen');
     const knopf = page.getByRole('button', { name: 'Alle Daten auf diesem Gerät löschen' });
 
@@ -115,7 +115,7 @@ test.describe('Datenschutz und Notausgang', () => {
 
   test('Fehlerbildschirm bietet Sicherung an und führt in die Einstellungen', async ({ page, seitenfehler }) => {
     seitenfehler.erlaube(/./); // React meldet den absichtlichen Darstellungsfehler in der Konsole
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     await page.evaluate(
       () =>
         new Promise<void>((fertig, fehler) => {
@@ -150,7 +150,7 @@ test.describe('Datenschutz und Notausgang', () => {
     await page.addInitScript(() =>
       document.addEventListener('securitypolicyviolation', (e) => ((window as any).__csp = [...((window as any).__csp ?? []), e.violatedDirective + ' ' + e.blockedURI])),
     );
-    await baustelleAnlegen(page, { name: 'Schule Musterstadt', gewerke: ['MSR'] });
+    await baustelleAnlegen(page, { name: 'Schule Musterstadt' });
     await tab(page, 'Fotos');
     await page.locator('input[type=file][multiple]').setInputFiles([FOTO]);
     await expect(hauptbereich(page).locator('.thumb img')).toHaveCount(1);

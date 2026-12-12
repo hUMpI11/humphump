@@ -23,7 +23,7 @@ const ABHAENGIGE = ['times', 'materials', 'notes', 'photos', 'sketches', 'blobs'
 
 /** Baustelle mit Stunden, Material, Notiz, Foto, Skizze und Unterschrift. */
 async function vollstaendigeBaustelle(page: Page) {
-  await baustelleAnlegen(page, { name: 'Schule Musterstadt', gewerke: ['MSR', 'Lüftung'] });
+  await baustelleAnlegen(page, { name: 'Schule Musterstadt' });
   await tab(page, 'Stunden');
   await stundenDirekt(page, '10,75', 'Datenpunktprüfung');
   await tab(page, 'Material');
@@ -112,7 +112,7 @@ test.describe('Sicherung', () => {
 
 test.describe('Offline und Fehlerfälle', () => {
   test('App startet ohne Netz aus dem Service Worker', async ({ page, context }) => {
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
     await page.goto('/#/');
     await seitenleiste(page).locator('.project-card').waitFor();
     // Service Worker aktiv und die Seite von ihm kontrolliert (dafür einmal neu laden).
@@ -131,7 +131,7 @@ test.describe('Offline und Fehlerfälle', () => {
 
   test('Voller Speicher wird gemeldet, fremde Fehler lösen keinen Alarm aus', async ({ page, seitenfehler }) => {
     seitenfehler.erlaube(/quota|irgendwas anderes/i);
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
 
     // Fremder Fehler zuerst: kein Alarm. Zwei Frames abwarten, damit React sicher gerendert hätte.
     await page.evaluate(() => {

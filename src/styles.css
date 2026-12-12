@@ -179,6 +179,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--sp-5) + var(--sab)); }
 .page { padding: var(--sp-3) calc(var(--pad) + var(--sar)) calc(6rem + var(--sab)) calc(var(--pad) + var(--sal)); }
 .page > * { max-width: var(--page-max); margin-left: auto; margin-right: auto; }
+/* Im Formular (Flex-Spalte) schrumpfen Kinder mit auto-Rand auf Inhaltsbreite: ausdrücklich volle Breite. */
+.form.page > * { width: 100%; }
 .placeholder { flex: 1; display: grid; place-items: center; color: var(--muted); }
 
 /* ---------- Kopfzeile ---------- */
@@ -292,6 +294,7 @@ button.row::after, a.row::after { content: ''; flex: none; width: 0.5rem; height
 .timer > div strong { font-size: var(--fs-l); }
 .timer.running { outline: 2px solid var(--accent); }
 .timer .btn { flex: none; min-width: 6.75rem; }
+.btn.start-zeit { width: 100%; margin-bottom: var(--pad); }
 
 .empty { text-align: center; color: var(--muted); padding: var(--sp-7) var(--sp-5); display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
 .empty h3 { color: var(--text); font-size: var(--fs-l); }

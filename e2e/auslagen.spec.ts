@@ -24,7 +24,7 @@ async function zuAuslagen(page: Page) {
 
 test.describe('Auslagen', () => {
   test('Umschalter, Erfassen, Beleg hinzufügen und entfernen, Löschen räumt den Beleg auf', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Material');
     await expect(hauptbereich(page).getByRole('button', { name: 'Material', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await zuAuslagen(page);
@@ -71,7 +71,7 @@ test.describe('Auslagen', () => {
   });
 
   test('Betrag ist Pflicht und muss lesbar sein', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Test', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Test' });
     await zuAuslagen(page);
     await page.getByRole('button', { name: 'Auslage erfassen' }).click();
     await page.getByLabel('Bezeichnung *').fill('Schaum');
@@ -84,7 +84,7 @@ test.describe('Auslagen', () => {
   });
 
   test('Stundensatz, Abrechnung in der Übersicht, Alles Offene markieren, Bericht und CSV', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '7,5', 'Leitungen verlegt');
     await zuAuslagen(page);
@@ -147,7 +147,6 @@ test.describe('Auslagen', () => {
     await page.goto('/#/neu');
     await expect(page.getByLabel('Stundensatz (€/h)')).toHaveValue('52,50');
     await page.getByLabel('Bezeichnung *').fill('Neubau');
-    await page.getByRole('button', { name: 'Elektro', exact: true }).click();
     await page.getByRole('button', { name: 'Baustelle anlegen' }).click();
     await hauptbereich(page).getByText('Materialpositionen').waitFor();
     expect((await tabelle(page, 'projects'))[0].stundensatzCent).toBe(5250);

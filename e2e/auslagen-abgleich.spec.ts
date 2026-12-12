@@ -95,7 +95,7 @@ const auslage = (o: Record<string, unknown>) => ({
 test.describe('Auslagen im Geräteabgleich', () => {
   test('Auslagen, Stundensatz und Belegfotos wandern mit; Löschen folgt; Baustelle löschen räumt auf', async ({ page, browser }, info) => {
     const png = [...readFileSync(FOTO_KLEIN)];
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     const [projekt] = await tabelle(page, 'projects');
     const pid: string = projekt.id;
     const jetzt = Date.now();

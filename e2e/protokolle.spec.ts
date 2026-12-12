@@ -8,40 +8,100 @@ async function neuesProtokoll(page: import('@playwright/test').Page, vorlage: st
 }
 
 test.describe('Protokolle', () => {
-  test('Vorlagen richten sich nach den Gewerken der Baustelle', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Schule – MSR', gewerke: ['MSR'] });
+  test('Auswahl bietet Elektro und allgemeine Vorlagen, keine anderer Gewerke', async ({ page }) => {
+    await baustelleAnlegen(page, { name: 'Praxis – Elektro' });
     await tab(page, 'Protokolle');
     await page.getByRole('button', { name: 'Neues Protokoll' }).click();
     const auswahl = page.locator('.sheet');
-    await expect(auswahl.getByText('Datenpunktprüfung')).toBeVisible();
+    await expect(auswahl.getByText('Raumbuch Elektro')).toBeVisible();
+    await expect(auswahl.getByText('Verteilerbelegung')).toBeVisible();
+    await expect(auswahl.getByText('Prüf-Checkliste Stromkreise')).toBeVisible();
     await expect(auswahl.getByText('Aufmaß Fläche')).toBeVisible(); // allgemeine Vorlagen immer
-    await expect(auswahl.getByText('Luftmengenmessung')).toHaveCount(0); // fremdes Gewerk nicht
+    for (const fremd of ['Datenpunktprüfung', 'Luftmengenmessung', 'Druckprobe', 'Dichtheitsprüfung', 'Türen und Fenster', 'Fühlerabgleich'])
+      await expect(auswahl.getByText(fremd), fremd).toHaveCount(0);
   });
 
-  test('Luftmengenmessung rechnet Abweichung und Summen, speichert automatisch und erscheint im Bericht', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Halle – Lüftung', gewerke: ['Lüftung'] });
-    await neuesProtokoll(page, 'Luftmengenmessung');
+  test('Raumbuch Elektro: Summen je Spalte stimmen, werden gespeichert und stehen im Bericht', async ({ page }) => {
+    await baustelleAnlegen(page, { name: 'EFH – Raumbuch' });
+    await neuesProtokoll(page, 'Raumbuch Elektro');
+    const main = hauptbereich(page);
+    const raum = async (n: number, name: string, werte: [string, string][]) => {
+      await main.getByRole('button', { name: '+ Raum', exact: true }).click();
+      await main.getByLabel(`Raum, Raum ${n}`, { exact: true }).fill(name);
+      for (const [spalte, wert] of werte) await main.getByLabel(`${spalte}, Raum ${n}`, { exact: true }).fill(wert);
+    };
+    await raum(1, 'Wohnzimmer', [['Steckdosen', '8'], ['Schalter', '2'], ['Lichtauslässe', '3'], ['Netzwerk', '2']]);
+    await raum(2, 'Küche', [['Steckdosen', '12'], ['Schalter', '3'], ['Lichtauslässe', '2'], ['Sonstiges', '4']]);
+    await raum(3, 'Flur', [['Steckdosen', '2'], ['Schalter', '1'], ['Lichtauslässe', '2']]);
+    const summen = main.locator('.proto-sums');
+    await expect(summen).toContainText('Steckdosen gesamt22');
+    await expect(summen).toContainText('Schalter gesamt6');
+    await expect(summen).toContainText('Lichtauslässe gesamt7');
+    await expect(summen).toContainText('Netzwerkdosen gesamt2');
+    await expect(summen).toContainText('Sonstiges gesamt4');
+
+    await expect.poll(async () => JSON.stringify((await tabelle(page, 'protocols'))[0]?.values ?? {})).toContain('Küche');
+    await page.reload();
+    await expect(hauptbereich(page).getByLabel('Steckdosen, Raum 2', { exact: true })).toHaveValue('12');
+    await expect(hauptbereich(page).locator('.proto-sums')).toContainText('Steckdosen gesamt22');
+
+    const [p] = await tabelle(page, 'protocols');
+    expect(p.templateId).toBe('elektro-raumbuch');
+    await page.goto(`/#/p/${p.projectId}/bericht`);
+    const bericht = page.locator('.report');
+    await expect(bericht.getByText('Raumbuch Elektro')).toBeVisible();
+    await expect(bericht.getByText('Wohnzimmer')).toBeVisible();
+    await expect(bericht.getByText('Steckdosen gesamt')).toBeVisible();
+  });
+
+  test('Verteilerbelegung lässt sich ausfüllen und bleibt gespeichert', async ({ page }) => {
+    await baustelleAnlegen(page, { name: 'EFH – Verteiler' });
+    await neuesProtokoll(page, 'Verteilerbelegung');
+    const main = hauptbereich(page);
+    await main.getByRole('button', { name: '+ Stromkreis', exact: true }).click();
+    await main.getByLabel('Stromkreis, Stromkreis 1', { exact: true }).fill('F1');
+    await main.getByLabel('Absicherung, Stromkreis 1', { exact: true }).fill('B16');
+    await main.getByLabel('Querschnitt, Stromkreis 1', { exact: true }).fill('3x1,5');
+    await expect.poll(async () => JSON.stringify((await tabelle(page, 'protocols'))[0]?.values ?? {})).toContain('B16');
+    await page.reload();
+    await expect(hauptbereich(page).getByLabel('Querschnitt, Stromkreis 1', { exact: true })).toHaveValue('3x1,5');
+  });
+
+  test('Alte Protokolle anderer Vorlagen öffnen weiter (Luftmengenmessung, direkt in der DB)', async ({ page }) => {
+    await baustelleAnlegen(page, { name: 'Halle – alt' });
+    const id = page.url().match(/\/p\/([^/]+)/)![1];
+    await page.evaluate(
+      (projectId) =>
+        new Promise<void>((fertig, fehler) => {
+          const q = indexedDB.open('baustellenbuch');
+          q.onerror = () => fehler(q.error);
+          q.onsuccess = () => {
+            const db = q.result;
+            const t = db.transaction('protocols', 'readwrite');
+            t.objectStore('protocols').put({
+              id: 'alt-1', projectId, templateId: 'lueftung-luftmengen', templateVersion: 1, titel: '', datum: '2026-03-10',
+              values: {}, abgeschlossen: false, createdAt: 1, updatedAt: 1,
+            });
+            t.oncomplete = () => {
+              db.close();
+              fertig();
+            };
+            t.onerror = () => fehler(t.error);
+          };
+        }),
+      id,
+    );
+    await page.goto(`/#/p/${id}/protokoll/alt-1`);
     const main = hauptbereich(page);
     await main.getByRole('button', { name: '+ Auslass' }).click();
     await main.getByLabel(/Soll/).first().fill('100');
     await main.getByLabel(/Ist/).first().fill('112,5');
     await expect(main.locator('.proto-calc').first()).toHaveText(/12,5/);
-
-    // Automatisch gespeichert – an der Datenbank festmachen, nicht an der Anzeige.
-    await expect.poll(async () => JSON.stringify((await tabelle(page, 'protocols'))[0]?.values ?? {})).toContain('112');
-    await page.reload();
-    await expect(hauptbereich(page).getByLabel(/Ist/).first()).toHaveValue('112,5');
-
-    const [p] = await tabelle(page, 'protocols');
-    await page.goto(`/#/p/${p.projectId}/bericht`);
-    const bericht = page.locator('.report');
-    await expect(bericht.getByText('Luftmengenmessung')).toBeVisible();
-    await expect(bericht.getByText('12,5').first()).toBeVisible();
   });
 
   test('Prüfpunkte: Mangel erscheint in der Liste, abgeschlossenes Protokoll ist gesperrt', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Büro – MSR', gewerke: ['MSR'] });
-    await neuesProtokoll(page, /Inbetriebnahme/);
+    await baustelleAnlegen(page, { name: 'Büro – Abnahme' });
+    await neuesProtokoll(page, /Abnahme/);
     const main = hauptbereich(page);
     const pruefpunkte = main.locator('.proto-choice');
     await expect(pruefpunkte.first()).toBeVisible();
@@ -61,7 +121,7 @@ test.describe('Protokolle', () => {
   });
 
   test('Bautagesbericht: Personal und Stunden werden summiert, gespeichert und im Bericht gezeigt', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Neubau – Tagesbericht', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Neubau – Tagesbericht' });
     await neuesProtokoll(page, 'Bautagesbericht');
     const main = hauptbereich(page);
     await main.getByRole('button', { name: '+ Person' }).click();
@@ -105,7 +165,7 @@ async function stundeAmTag(page: import('@playwright/test').Page, datum: string,
 
 test.describe('Bautagesbericht: Stunden vom Tag übernehmen', () => {
   test('füllt die Tabelle aus dem Stunden-Reiter, ersetzt statt zu verdoppeln und lässt db.times unberührt', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Neubau – Stundenübernahme', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Neubau – Stundenübernahme' });
     await tab(page, 'Stunden');
     await stundeAmTag(page, '2026-03-10', 'Anna Muster', '7,5', 'Rohrleitungen');
     await stundeAmTag(page, '2026-03-10', 'Bernd Beispiel', '4', 'Pumpe tauschen', true);
@@ -158,7 +218,7 @@ test.describe('Bautagesbericht: Stunden vom Tag übernehmen', () => {
   });
 
   test('abgeschlossenes Protokoll: Knopf ist gesperrt', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Neubau – gesperrt', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Neubau – gesperrt' });
     await neuesProtokoll(page, 'Bautagesbericht');
     const main = hauptbereich(page);
     await main.getByRole('button', { name: 'Protokoll abschließen' }).click();

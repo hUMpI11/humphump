@@ -52,7 +52,6 @@ export async function abbrechen(page: Page) {
 
 export interface BaustelleOptionen {
   name: string;
-  gewerke?: string[];
   kunde?: string;
   adresse?: string;
   nummer?: string;
@@ -69,7 +68,6 @@ export async function baustelleAnlegen(page: Page, o: BaustelleOptionen) {
   if (o.nummer) await page.getByLabel('Auftrags- / Projektnummer').fill(o.nummer);
   if (o.ansprechpartner) await page.getByLabel('Ansprechpartner vor Ort').fill(o.ansprechpartner);
   if (o.telefon) await page.getByLabel('Telefon').fill(o.telefon);
-  for (const g of o.gewerke ?? []) await page.getByRole('button', { name: g, exact: true }).click();
   await page.getByRole('button', { name: 'Baustelle anlegen' }).click();
   await hauptbereich(page).getByText('Materialpositionen').waitFor();
 }
@@ -230,4 +228,26 @@ export async function unterschreiben(page: Page, name = 'M. Huber') {
   await page.getByLabel('Name des Unterzeichners').fill(name);
   await page.getByRole('button', { name: 'Unterschrift übernehmen' }).click();
   await page.locator('.signatures img').waitFor();
+}
+
+/** Schreibt Datensätze direkt in die IndexedDB (alte Daten nachstellen). Die App muss vorher einmal geladen sein. */
+export async function einfuegen(page: Page, name: string, datensaetze: Record<string, unknown>[]) {
+  await page.evaluate(
+    ([n, liste]) =>
+      new Promise<void>((fertig, fehler) => {
+        const q = indexedDB.open('baustellenbuch');
+        q.onerror = () => fehler(q.error);
+        q.onsuccess = () => {
+          const db = q.result;
+          const t = db.transaction(n as string, 'readwrite');
+          for (const d of liste as Record<string, unknown>[]) t.objectStore(n as string).put(d);
+          t.oncomplete = () => {
+            db.close();
+            fertig();
+          };
+          t.onerror = () => fehler(t.error);
+        };
+      }),
+    [name, datensaetze] as const,
+  );
 }

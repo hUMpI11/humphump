@@ -34,6 +34,11 @@ export default function NotesTab({ project }: { project: Project }) {
 
   return (
     <>
+      <div className="tabtools">
+        <button type="button" className="btn" onClick={() => setDraft({ todo: true })}>
+          Offenen Punkt anlegen
+        </button>
+      </div>
       {notes && notes.length === 0 && (
         <Empty icon="note" title="Noch keine Notizen" text="Absprachen, Mängel, Zählerstände festhalten – oder offene Punkte anlegen (Restarbeiten, „morgen mitbringen“) und später abhaken." />
       )}

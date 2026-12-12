@@ -42,7 +42,7 @@ async function eintraegeAnlegen(page: Page) {
 }
 
 async function vorbereiten(page: Page) {
-  await baustelleAnlegen(page, { name: 'Heizung Gliederung', gewerke: ['Heizung'] });
+  await baustelleAnlegen(page, { name: 'Heizung Gliederung' });
   await tab(page, 'Stunden');
   await eintraegeAnlegen(page);
 }
@@ -245,7 +245,7 @@ test.describe('Abgerechnet und offen', () => {
   });
 
   test('Die Kennzeichnung übersteht Sicherung und Einspielen; Übersicht nennt die offenen Stunden', async ({ page, browser }, info) => {
-    await baustelleAnlegen(page, { name: 'Bad Abgleich', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Abgleich' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '3', 'Rohinstallation');
     await stundenDirekt(page, '2', 'Fliesen');

@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, DEFAULT_PROFIL, DEFAULT_RUNDUNG, getSetting, setSetting, touchProject, type Profil, type Project, type RunningTimer, type TimeEntry } from '../db';
-import { gewerkName, vorschlaege } from '../gewerke';
+import { STANDARD_GEWERK, vorschlaege } from '../gewerke';
 import { filterTimes, fmtDate, fmtHours, fmtNumber, groupByDate, groupTimes, hhmm, isoDate, minutesBetween, parseDecimal, pauseVorschlag, roundDate, sumMinuten, uid, type Abrechnung, type Reihenfolge } from '../lib/util';
 import { eigeneTaetigkeiten, merge } from '../lib/history';
 import { useLock } from '../lib/useLock';
 import { Empty, Fab, Field, FormActions, Icon, Sheet } from '../components/ui';
-import { GewerkSelect } from '../components/GewerkSelect';
 
 type Draft = Partial<TimeEntry>;
 
@@ -110,7 +109,7 @@ export default function TimeTab({ project }: { project: Project }) {
         <span className="row-main">
           <strong>{e.taetigkeit || 'Ohne Tätigkeitsangabe'}</strong>
           <span className="muted">
-            {[e.mitarbeiter, e.von && e.bis ? `${e.von}–${e.bis}${e.pauseMin ? ` (${e.pauseMin} min Pause)` : ''}` : '', project.gewerke.length > 1 ? gewerkName(e.gewerk) : '', e.fahrtKm ? `${fmtNumber(e.fahrtKm, 1)} km` : '']
+            {[e.mitarbeiter, e.von && e.bis ? `${e.von}–${e.bis}${e.pauseMin ? ` (${e.pauseMin} min Pause)` : ''}` : '', e.fahrtKm ? `${fmtNumber(e.fahrtKm, 1)} km` : '']
               .filter(Boolean)
               .join(' · ')}
           </span>
@@ -265,7 +264,7 @@ export default function TimeTab({ project }: { project: Project }) {
         <TimeForm
           project={project}
           draft={draft}
-          defaultName={profil.name}
+          defaultName={profil.name || [...(entries ?? [])].sort((a, b) => b.createdAt - a.createdAt).find((e) => e.mitarbeiter)?.mitarbeiter || ''}
           mitarbeiter={[...new Set((entries ?? []).map((e) => e.mitarbeiter).filter(Boolean))]}
           onClose={() => setDraft(null)}
           onSaved={async () => {
@@ -296,14 +295,17 @@ function TimeForm({ project, draft, defaultName, mitarbeiter, onClose, onSaved }
   const [pause, setPause] = useState(String(draft.pauseMin ?? 0));
   const [stunden, setStunden] = useState(draft.minuten && !(draft.von && draft.bis) ? String(draft.minuten / 60).replace('.', ',') : '');
   const [taetigkeit, setTaetigkeit] = useState(draft.taetigkeit ?? '');
-  const [gewerk, setGewerk] = useState(draft.gewerk ?? project.gewerke[0] ?? 'sonstiges');
+  // Vorhandene Einträge behalten ihren gespeicherten Wert, neue sind Elektro.
+  const gewerk = draft.gewerk ?? STANDARD_GEWERK;
   const [regie, setRegie] = useState(draft.regie ?? false);
   const [abgerechnet, setAbgerechnet] = useState(draft.abgerechnet ?? false);
   const [km, setKm] = useState(draft.fahrtKm ? String(draft.fahrtKm).replace('.', ',') : '');
-  const eigene = useLiveQuery(() => eigeneTaetigkeiten(), []) ?? [];
+  // undefined = lädt noch: Chips erst zeigen, wenn die eigenen Vorschläge feststehen, damit sie nicht unter dem Finger umspringen.
+  const eigeneGeladen = useLiveQuery(() => eigeneTaetigkeiten(), []);
+  const eigene = eigeneGeladen ?? [];
   const fromTimer = !draft.id && !!draft.von;
   const [alleVorschlaege, setAlleVorschlaege] = useState(false);
-  const vorschlagsliste = merge(eigene, vorschlaege(gewerk).taetigkeiten, (t) => t);
+  const vorschlagsliste = merge(eigene, vorschlaege(STANDARD_GEWERK).taetigkeiten, (t) => t);
   const lock = useLock();
 
   const pauseMin = Math.max(0, Math.round(parseDecimal(pause) || 0));
@@ -378,17 +380,16 @@ function TimeForm({ project, draft, defaultName, mitarbeiter, onClose, onSaved }
             <input inputMode="decimal" value={stunden} onChange={(e) => setStunden(e.target.value)} placeholder="0,00" />
           </Field>
         )}
-        <GewerkSelect project={project} value={gewerk} onChange={setGewerk} />
         <Field label="Tätigkeit">
           <textarea rows={2} value={taetigkeit} onChange={(e) => setTaetigkeit(e.target.value)} placeholder="Was wurde gemacht?" />
         </Field>
         <div className="suggest">
-          {(alleVorschlaege ? vorschlagsliste : vorschlagsliste.slice(0, 8)).map((t) => (
+          {eigeneGeladen && (alleVorschlaege ? vorschlagsliste : vorschlagsliste.slice(0, 8)).map((t) => (
             <button key={t} type="button" className="chip" onClick={() => setTaetigkeit((cur) => (cur.trim() ? `${cur.trim()}, ${t}` : t))}>
               {t}
             </button>
           ))}
-          {!alleVorschlaege && vorschlagsliste.length > 8 && (
+          {eigeneGeladen && !alleVorschlaege && vorschlagsliste.length > 8 && (
             <button type="button" className="chip more" onClick={() => setAlleVorschlaege(true)}>
               mehr …
             </button>

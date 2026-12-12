@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DEFAULT_PROFIL, db, getSetting, type Profil, type Project } from '../db';
-import { GEWERKE } from '../gewerke';
+import { STANDARD_GEWERK } from '../gewerke';
 import { go } from '../lib/router';
 import { MAX_STUNDENSATZ_CENT, parseEuroCent, uid } from '../lib/util';
 import { Field, Header } from '../components/ui';
 
-const EMPTY = { name: '', kunde: '', adresse: '', auftragsnr: '', beschreibung: '', ansprechpartner: '', telefon: '', stundensatz: '', gewerke: [] as string[] };
+const EMPTY = { name: '', kunde: '', adresse: '', auftragsnr: '', beschreibung: '', ansprechpartner: '', telefon: '', stundensatz: '' };
 
 export default function ProjectForm({ id }: { id?: string }) {
   const [form, setForm] = useState(EMPTY);
@@ -25,17 +25,16 @@ export default function ProjectForm({ id }: { id?: string }) {
     db.projects.get(id).then((p) => {
       if (p) {
         setExisting(p);
-        setForm({ name: p.name, kunde: p.kunde, adresse: p.adresse, auftragsnr: p.auftragsnr, beschreibung: p.beschreibung, ansprechpartner: p.ansprechpartner ?? '', telefon: p.telefon ?? '', stundensatz: p.stundensatzCent !== undefined ? (p.stundensatzCent / 100).toFixed(2).replace('.', ',') : '', gewerke: p.gewerke });
+        setForm({ name: p.name, kunde: p.kunde, adresse: p.adresse, auftragsnr: p.auftragsnr, beschreibung: p.beschreibung, ansprechpartner: p.ansprechpartner ?? '', telefon: p.telefon ?? '', stundensatz: p.stundensatzCent !== undefined ? (p.stundensatzCent / 100).toFixed(2).replace('.', ',') : '' });
       }
       setReady(true);
     });
   }, [id]);
 
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const toggle = (g: string) => set('gewerke', form.gewerke.includes(g) ? form.gewerke.filter((x) => x !== g) : [...form.gewerke, g]);
   const satz = form.stundensatz.trim() === '' ? undefined : parseEuroCent(form.stundensatz, MAX_STUNDENSATZ_CENT);
   const satzOk = satz === undefined || Number.isFinite(satz);
-  const valid = form.name.trim() !== '' && form.gewerke.length > 0 && satzOk;
+  const valid = form.name.trim() !== '' && satzOk;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -48,7 +47,8 @@ export default function ProjectForm({ id }: { id?: string }) {
       go(`/p/${existing.id}`, true);
     } else {
       const newId = uid();
-      await db.projects.add({ ...base, id: newId, status: 'aktiv', createdAt: now, updatedAt: now });
+      // Gewerke gibt es in der Oberfläche nicht mehr; bestehende Baustellen behalten ihren gespeicherten Wert.
+      await db.projects.add({ ...base, gewerke: [STANDARD_GEWERK], id: newId, status: 'aktiv', createdAt: now, updatedAt: now });
       go(`/p/${newId}`, true);
     }
   }
@@ -61,7 +61,7 @@ export default function ProjectForm({ id }: { id?: string }) {
       <Header title={existing ? 'Baustelle bearbeiten' : 'Neue Baustelle'} back={existing ? `/p/${existing.id}` : '/'} />
       <form className="scroll form page" onSubmit={submit}>
         <Field label="Bezeichnung *">
-          <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="z. B. Schule Musterstadt – Lüftung Turnhalle" autoFocus={!existing} required />
+          <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="z. B. Müller, EFH Neubau – Elektro" autoFocus={!existing} required />
         </Field>
         <Field label="Kunde / Auftraggeber">
           <input value={form.kunde} onChange={(e) => set('kunde', e.target.value)} autoComplete="off" />
@@ -80,17 +80,6 @@ export default function ProjectForm({ id }: { id?: string }) {
         <Field label="Auftrags- / Projektnummer">
           <input value={form.auftragsnr} onChange={(e) => set('auftragsnr', e.target.value)} autoComplete="off" autoCapitalize="characters" />
         </Field>
-        <div className="field">
-          <span className="field-label">Gewerke * (mehrere möglich)</span>
-          <div className="chip-select">
-            {GEWERKE.map((g) => (
-              <button key={g.id} type="button" className={form.gewerke.includes(g.id) ? 'chip on' : 'chip'} aria-pressed={form.gewerke.includes(g.id)} onClick={() => toggle(g.id)}>
-                {g.name}
-              </button>
-            ))}
-          </div>
-          <span className="field-hint">Bestimmt die Vorschläge bei Tätigkeiten und Material.</span>
-        </div>
         <Field label="Stundensatz (€/h)" hint={!satzOk ? 'Bitte einen Betrag wie 45 oder 52,50 eingeben.' : 'Optional. Für die Abrechnung in der Übersicht.'}>
           <input inputMode="decimal" value={form.stundensatz} onChange={(e) => set('stundensatz', e.target.value)} placeholder="z. B. 45,00" autoComplete="off" />
         </Field>

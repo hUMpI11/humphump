@@ -43,7 +43,7 @@ async function zuKleineBedienelemente(page: Page) {
 }
 
 async function seed(page: Page) {
-  await baustelleAnlegen(page, { name: 'Schule – MSR', kunde: 'Stadt', adresse: 'Schulweg 4', telefon: '0170 1234567', gewerke: ['MSR'] });
+  await baustelleAnlegen(page, { name: 'Schule – MSR', kunde: 'Stadt', adresse: 'Schulweg 4', telefon: '0170 1234567' });
   await tab(page, 'Stunden');
   await stundenDirekt(page, '4,5', 'Regler montiert');
   await stundenDirekt(page, '2', 'Zusatzarbeit', true);

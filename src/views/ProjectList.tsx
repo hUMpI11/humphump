@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getSetting, setSetting, type RunningTimer } from '../db';
-import { gewerkName } from '../gewerke';
 import { addDays, fmtDate, fmtHours, hhmm, isoDate, weekStart } from '../lib/util';
 import { Empty, Header, Icon } from '../components/ui';
 
@@ -115,7 +114,7 @@ export default function ProjectList({ activeId }: { activeId?: string }) {
           <div className="empty">
             <Icon name="box" size={44} />
             <h3>Noch keine Baustelle</h3>
-            <p>Lege deine erste Baustelle an, um Stunden, Material, Notizen, Fotos und Skizzen zu erfassen.</p>
+            <p>Lege deine erste Baustelle an. Nur die Bezeichnung ist Pflicht, den Rest kannst du später ergänzen.</p>
             <a className="btn primary" href="#/neu">
               Baustelle anlegen
             </a>
@@ -132,11 +131,6 @@ export default function ProjectList({ activeId }: { activeId?: string }) {
                   <strong>{p.name}</strong>
                   <span className="muted">{[p.kunde, p.adresse].filter(Boolean).join(' · ') || 'Keine Kundendaten'}</span>
                   <span className="chips">
-                    {p.gewerke.map((g) => (
-                      <span key={g} className="chip">
-                        {gewerkName(g)}
-                      </span>
-                    ))}
                     {data?.offen.get(p.id) ? <span className="chip warn">{data.offen.get(p.id)} offen</span> : null}
                     {p.status === 'abgeschlossen' && <span className={p.abgerechnet ? 'chip' : 'chip warn'}>{p.abgerechnet ? 'abgerechnet' : 'Rechnung offen'}</span>}
                   </span>

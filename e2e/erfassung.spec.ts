@@ -15,7 +15,7 @@ import {
 } from './helpers';
 
 test.describe('Baustelle und Stunden', () => {
-  test('Baustelle anlegen mit Kontakt und Gewerken', async ({ page }) => {
+  test('Baustelle anlegen mit Kontakt', async ({ page }) => {
     await page.goto('/');
     await page.getByText('Noch keine Baustelle').waitFor();
     await baustelleAnlegen(page, {
@@ -23,7 +23,6 @@ test.describe('Baustelle und Stunden', () => {
       kunde: 'Familie Huber',
       ansprechpartner: 'Frau Huber',
       telefon: '0171 234 56 78',
-      gewerke: ['Sanitär'],
     });
     const main = hauptbereich(page);
     await expect(main.getByText('Bad Familie Huber').first()).toBeVisible();
@@ -34,7 +33,7 @@ test.describe('Baustelle und Stunden', () => {
     await page.goto('/#/einstellungen');
     await page.getByLabel('Dein Name').fill('Max Muster');
     await page.getByLabel('Firma').fill('Muster Gebäudetechnik GmbH');
-    await baustelleAnlegen(page, { name: 'Schule Musterstadt', gewerke: ['MSR'] });
+    await baustelleAnlegen(page, { name: 'Schule Musterstadt' });
     await tab(page, 'Stunden');
     await page.getByRole('button', { name: 'Stunden eintragen' }).click();
     await expect(page.getByLabel('Mitarbeiter')).toHaveValue('Max Muster');
@@ -42,16 +41,16 @@ test.describe('Baustelle und Stunden', () => {
     await page.getByLabel('Ende', { exact: true }).fill('16:00');
     await page.getByLabel('Pause (min)').fill('45');
     await expect(page.locator('.sheet').getByText('8,25 h').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Datenpunktprüfung' }).click();
+    await page.getByRole('button', { name: 'Leitungen verlegt' }).click();
     await page.getByRole('button', { name: 'Inbetriebnahme' }).click();
     await speichern(page);
     const main = hauptbereich(page);
-    await expect(main.getByText('Datenpunktprüfung, Inbetriebnahme')).toBeVisible();
+    await expect(main.getByText('Leitungen verlegt, Inbetriebnahme')).toBeVisible();
     await expect(main.getByText('Gesamt: 8,25 h')).toBeVisible();
   });
 
   test('Direkteingabe und Regie werden summiert', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
     await tab(page, 'Stunden');
     await stundenUhrzeit(page, '07:00', '15:45', 'Rohrleitungen');
     await stundenDirekt(page, '2,5', 'Zusätzlicher Fühler nach Wunsch Bauleitung', true);
@@ -62,7 +61,7 @@ test.describe('Baustelle und Stunden', () => {
   });
 
   test('Eintrag kopieren legt einen weiteren für heute an', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Stunden');
     const main = hauptbereich(page);
     await stundenUhrzeit(page, '07:00', '12:00', 'Leitungen verlegt');
@@ -74,7 +73,7 @@ test.describe('Baustelle und Stunden', () => {
   });
 
   test('Doppeltipp auf Speichern erzeugt nur einen Eintrag', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
     await tab(page, 'Stunden');
     await page.getByRole('button', { name: 'Stunden eintragen' }).click();
     await page.getByLabel('… oder Stunden direkt').fill('3');
@@ -89,7 +88,7 @@ test.describe('Baustelle und Stunden', () => {
 
 test.describe('Timer', () => {
   test.beforeEach(async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Familie Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Familie Huber' });
     await tab(page, 'Stunden');
   });
 
@@ -170,24 +169,24 @@ test.describe('Timer', () => {
 
 test.describe('Material', () => {
   test.beforeEach(async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Schule Musterstadt', gewerke: ['MSR', 'Lüftung'] });
+    await baustelleAnlegen(page, { name: 'Schule Musterstadt' });
     await tab(page, 'Material');
   });
 
   test('Vorschlag setzt Einheit, Serienerfassung bleibt offen', async ({ page }) => {
     await page.getByRole('button', { name: 'Material erfassen' }).click();
-    await page.getByRole('button', { name: 'Temperaturfühler PT1000' }).click();
+    await page.getByRole('button', { name: 'Schaltereinsatz Aus' }).click();
     await page.getByLabel('Menge *').fill('4');
     await page.getByRole('button', { name: 'Speichern & nächste Position' }).click();
-    await page.locator('.sheet select').first().selectOption('lueftung');
-    await page.getByLabel('Bezeichnung *').fill('wickel');
-    await page.getByRole('button', { name: 'Wickelfalzrohr DN125' }).click();
+    await expect(page.getByRole('status')).toContainText('Gespeichert: Schaltereinsatz Aus, 4 Stk');
+    await page.getByLabel('Bezeichnung *').fill('nym-j 5x2');
+    await page.getByRole('button', { name: 'NYM-J 5x2,5' }).click();
     await expect(page.getByLabel('Einheit')).toHaveValue('m');
     await page.getByLabel('Menge *').fill('12,5');
     await speichern(page);
     const main = hauptbereich(page);
     await expect(main.getByText('12,5 m')).toBeVisible();
-    await expect(main.getByText('Temperaturfühler PT1000')).toBeVisible();
+    await expect(main.getByText('Schaltereinsatz Aus')).toBeVisible();
   });
 
   test('Eigenes Material wird zum ersten Vorschlag', async ({ page }) => {
@@ -210,7 +209,7 @@ test.describe('Material', () => {
 
 test.describe('Notizen und offene Punkte', () => {
   test('Notiz speichern, offenen Punkt anlegen und abhaken', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+    await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
     await tab(page, 'Notizen');
     const main = hauptbereich(page);
 
@@ -236,7 +235,7 @@ test.describe('Formulare liegen über der ganzen Seite', () => {
   // Safari auf dem iPhone beschneidet fest positionierte Elemente innerhalb eines Scrollbereichs. Das lässt sich
   // in Chromium nicht nachstellen – geprüft wird deshalb die Ursache: Das Formular hängt direkt an <body>.
   test('Stundenformular hängt an body und Speichern liegt im sichtbaren Bereich', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Heizung Müller', gewerke: ['Heizung'] });
+    await baustelleAnlegen(page, { name: 'Heizung Müller' });
     await tab(page, 'Stunden');
     await page.getByRole('button', { name: 'Stunden eintragen' }).click();
     const sheet = page.locator('.sheet-backdrop');

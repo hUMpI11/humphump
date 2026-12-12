@@ -512,6 +512,69 @@ export const TEMPLATES: Template[] = [
     ],
   },
 
+  {
+    id: 'elektro-raumbuch',
+    version: 1,
+    name: 'Raumbuch Elektro',
+    gewerke: ['elektro'],
+    beschreibung: `Je Raum die Anzahl Steckdosen, Schalter, Lichtauslässe und Netzwerkdosen – mit Summen als Grundlage für Material und Angebot. ${ARBEITSHILFE}`,
+    sections: [
+      abschnitt('Räume', [
+        {
+          id: 'raeume',
+          label: 'Räume',
+          type: 'table',
+          rowLabel: 'Raum',
+          columns: [
+            spalteText('raum', 'Raum'),
+            spalteZahl('steckdosen', 'Steckdosen'),
+            spalteZahl('schalter', 'Schalter'),
+            spalteZahl('licht', 'Lichtauslässe'),
+            spalteZahl('netzwerk', 'Netzwerk'),
+            spalteZahl('sonstiges', 'Sonstiges'),
+            spalteText('bemerkung', 'Bemerkung'),
+          ],
+          summary: [
+            { column: 'steckdosen', label: 'Steckdosen gesamt' },
+            { column: 'schalter', label: 'Schalter gesamt' },
+            { column: 'licht', label: 'Lichtauslässe gesamt' },
+            { column: 'netzwerk', label: 'Netzwerkdosen gesamt' },
+            { column: 'sonstiges', label: 'Sonstiges gesamt' },
+          ],
+        },
+      ]),
+      abschnitt('Bemerkung', [longtext('bemerkung', 'Bemerkung')]),
+    ],
+  },
+  {
+    id: 'elektro-verteilerbelegung',
+    version: 1,
+    name: 'Verteilerbelegung',
+    gewerke: ['elektro'],
+    beschreibung: `Belegung des Verteilers je Stromkreis: Bezeichnung, Absicherung, RCD, Querschnitt und versorgte Räume. ${ARBEITSHILFE}`,
+    sections: [
+      abschnitt('Verteiler', [text('verteiler', 'Verteiler / Standort')]),
+      abschnitt('Stromkreise', [
+        {
+          id: 'kreise',
+          label: 'Stromkreise',
+          type: 'table',
+          rowLabel: 'Stromkreis',
+          columns: [
+            spalteText('kreis', 'Stromkreis'),
+            spalteText('bezeichnung', 'Bezeichnung'),
+            spalteText('absicherung', 'Absicherung'),
+            spalteText('rcd', 'RCD'),
+            spalteText('querschnitt', 'Querschnitt'),
+            spalteText('verbraucher', 'Räume / Verbraucher'),
+            spalteText('bemerkung', 'Bemerkung'),
+          ],
+        },
+      ]),
+      abschnitt('Bemerkung', [longtext('bemerkung', 'Bemerkung')]),
+    ],
+  },
+
   // ---------- Schreiner ----------
   {
     id: 'schreiner-tueren-fenster',
@@ -550,7 +613,11 @@ export function templateById(id: string): Template | undefined {
   return TEMPLATES.find((t) => t.id === id);
 }
 
-/** Vorlagen, die zu den Gewerken einer Baustelle passen (inkl. allgemeiner '*'), passende zuerst. */
+/**
+ * Vorlagen, die zu den Gewerken passen (inkl. allgemeiner '*'), passende zuerst.
+ * Die Auswahl in der App fragt nur noch nach 'elektro'; die übrigen Vorlagen bleiben registriert,
+ * damit vorhandene Protokolle weiter öffnen.
+ */
 export function templatesFor(gewerke: string[]): Template[] {
   const passt = (t: Template) => t.gewerke.some((g) => gewerke.includes(g));
   return [...TEMPLATES.filter(passt), ...TEMPLATES.filter((t) => !passt(t) && t.gewerke.includes('*'))];

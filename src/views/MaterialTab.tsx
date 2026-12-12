@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, touchProject, type MaterialEntry, type Project } from '../db';
-import { EINHEITEN, vorschlaege } from '../gewerke';
+import { EINHEITEN, STANDARD_GEWERK, vorschlaege } from '../gewerke';
 import { fmtDate, fmtNumber, groupByDate, isoDate, parseDecimal, sumMaterial, uid } from '../lib/util';
 import { eigeneMaterialien, merge } from '../lib/history';
 import { useLock } from '../lib/useLock';
 import { Empty, Fab, Field, FormActions, Sheet } from '../components/ui';
-import { GewerkSelect } from '../components/GewerkSelect';
 import { MaterialAuslagenUmschalter } from './ExpenseTab';
 
 type Draft = Partial<MaterialEntry>;
@@ -89,18 +88,21 @@ function MaterialForm({ project, draft, onClose }: { project: Project; draft: Dr
   const [menge, setMenge] = useState(draft.menge !== undefined ? String(draft.menge).replace('.', ',') : '');
   const [einheit, setEinheit] = useState(draft.einheit ?? 'Stk');
   const [artikelnr, setArtikelnr] = useState(draft.artikelnr ?? '');
-  const [gewerk, setGewerk] = useState(draft.gewerk ?? project.gewerke[0] ?? 'sonstiges');
+  // Vorhandene Einträge behalten ihren gespeicherten Wert, neue sind Elektro.
+  const gewerk = draft.gewerk ?? STANDARD_GEWERK;
   const [regie, setRegie] = useState(draft.regie ?? false);
   const [more, setMore] = useState(false);
+  const [zuletzt, setZuletzt] = useState('');
 
-  const eigene = useLiveQuery(() => eigeneMaterialien(), []) ?? [];
+  const eigeneGeladen = useLiveQuery(() => eigeneMaterialien(), []);
+  const eigene = eigeneGeladen ?? [];
   // Eigene, schon einmal erfasste Materialien stehen vor dem Standardkatalog.
-  const katalog = merge(eigene, vorschlaege(gewerk).material, ([b]) => b);
+  const katalog = merge(eigene, vorschlaege(STANDARD_GEWERK).material, ([b]) => b);
   const m = parseDecimal(menge);
   const valid = bezeichnung.trim() !== '' && m > 0 && datum !== '';
   const q = bezeichnung.trim().toLowerCase();
   // Beim Tippen filtern; eine exakt übernommene Bezeichnung nicht nochmal vorschlagen.
-  const treffer = katalog.filter(([b]) => b.toLowerCase().includes(q) && b.toLowerCase() !== q);
+  const treffer = !eigeneGeladen ? [] : katalog.filter(([b]) => b.toLowerCase().includes(q) && b.toLowerCase() !== q);
 
   const lock = useLock();
 
@@ -112,6 +114,7 @@ function MaterialForm({ project, draft, onClose }: { project: Project; draft: Dr
       else await db.materials.add({ ...data, id: uid(), projectId: project.id, createdAt: Date.now() });
       await touchProject(project.id);
       if (addAnother) {
+        setZuletzt(`Gespeichert: ${bezeichnung.trim()}, ${fmtNumber(m, 3)} ${einheit}`);
         setBezeichnung('');
         setMenge('');
         setArtikelnr('');
@@ -126,7 +129,6 @@ function MaterialForm({ project, draft, onClose }: { project: Project; draft: Dr
   return (
     <Sheet title={draft.id ? 'Material bearbeiten' : 'Material erfassen'} onClose={onClose}>
       <form className="form" onSubmit={submit}>
-        <GewerkSelect project={project} value={gewerk} onChange={setGewerk} />
         <Field label="Bezeichnung *">
           <input value={bezeichnung} onChange={(e) => setBezeichnung(e.target.value)} placeholder="Tippen oder Vorschlag wählen" autoComplete="off" required />
         </Field>
@@ -172,6 +174,11 @@ function MaterialForm({ project, draft, onClose }: { project: Project; draft: Dr
           <button type="button" className="btn" disabled={!valid} onClick={() => save(true)}>
             Speichern & nächste Position
           </button>
+        )}
+        {zuletzt && !draft.id && (
+          <p className="calc" role="status">
+            {zuletzt}
+          </p>
         )}
         {draft.id && (
           <button

@@ -21,7 +21,7 @@ const fotoHochladen = async (page: import('@playwright/test').Page, dateien: str
 };
 
 test.beforeEach(async ({ page }) => {
-  await baustelleAnlegen(page, { name: 'Schule Musterstadt', gewerke: ['MSR', 'Lüftung'] });
+  await baustelleAnlegen(page, { name: 'Schule Musterstadt' });
 });
 
 test.describe('Fotos', () => {

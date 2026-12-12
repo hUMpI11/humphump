@@ -49,7 +49,7 @@ async function notizUmbenennen(page: Page, von: string, nach: string) {
 
 test.describe('Einspielen: kaputte und präparierte Sicherungen', () => {
   test('kaputtes Base64 in einem späteren Datensatz: alles oder nichts, lokaler Stand unverändert', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     await tab(page, 'Stunden');
     await stundenDirekt(page, '3', 'Rohinstallation');
     await page.goto('/#/einstellungen');
@@ -83,7 +83,7 @@ test.describe('Einspielen: kaputte und präparierte Sicherungen', () => {
   });
 
   test('Löschvermerk mit deletedAt 1e15 löscht nicht dauerhaft', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     const p0 = (await tabelle(page, 'projects'))[0];
     const vorher = Date.now(); // vor dem Erstellen der Dateien: deren `erstellt` ist der Bezug für die Begrenzung
     const dir = ordner();
@@ -164,7 +164,7 @@ test.describe('Einspielen: kaputte und präparierte Sicherungen', () => {
   test('Zukunfts-Löschvermerk aus einer älteren Datei gewinnt nicht gegen neuere lokale Daten – auch nicht beim erneuten Einspielen', async ({ page }) => {
     // Die Datei ist „gestern“ entstanden; nichts darin kann jünger sein als sie selbst.
     const gestern = new Date(Date.now() - 24 * 3_600_000).toISOString();
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     const [projekt] = await tabelle(page, 'projects');
     const datei = join(ordner(), 'zukunft.json');
     writeFileSync(datei, JSON.stringify({
@@ -197,7 +197,7 @@ test.describe('Einspielen: kaputte und präparierte Sicherungen', () => {
   });
 
   test('Direkt geschriebenes Protokoll mit null-Zeile und Objekt als Zelle lässt Protokoll-Tab, Editor und Bericht nicht abstürzen', async ({ page }) => {
-    await baustelleAnlegen(page, { name: 'Bad Huber', gewerke: ['Sanitär'] });
+    await baustelleAnlegen(page, { name: 'Bad Huber' });
     const [projekt] = await tabelle(page, 'projects');
     const heute = new Date().toISOString().slice(0, 10);
     await page.evaluate(

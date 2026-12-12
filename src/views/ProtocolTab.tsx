@@ -5,6 +5,7 @@ import { fmtDate, isoDate, uid } from '../lib/util';
 import { go } from '../lib/router';
 import { Empty, Fab, Icon, Sheet } from '../components/ui';
 import { initialValues, protocolStats } from '../protocols/calc';
+import { STANDARD_GEWERK } from '../gewerke';
 import { templateById, templatesFor } from '../protocols/templates';
 import type { Template } from '../protocols/types';
 import '../protocols/protocols.css';
@@ -59,12 +60,12 @@ export default function ProtocolTab({ project }: { project: Project }) {
     );
   };
 
-  const templates = templatesFor(project.gewerke);
+  const templates = templatesFor([STANDARD_GEWERK]);
 
   return (
     <>
       {list && list.length === 0 && (
-        <Empty icon="clipboard" title="Noch keine Protokolle" text="Prüfprotokolle, Checklisten und Aufmaße direkt auf der Baustelle ausfüllen. Tippe auf das Plus und wähle eine Vorlage." />
+        <Empty icon="clipboard" title="Noch keine Protokolle" text="Raumbuch, Verteilerbelegung, Prüf-Checkliste, Aufmaß und Abnahme direkt auf der Baustelle ausfüllen. Tippe auf das Plus und wähle eine Vorlage." />
       )}
       {sorted.length > 0 && <ul className="rows card proto-list">{sorted.map(row)}</ul>}
 

@@ -1,9 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, deleteProject, type Project } from '../db';
-import { gewerkName } from '../gewerke';
+import { db, deleteProject, getSetting, setSetting, type Project, type RunningTimer } from '../db';
 import { go, type Tab } from '../lib/router';
 import { abrechnung } from '../lib/abrechnung';
-import { fmtEuro, fmtHours } from '../lib/util';
+import { fmtEuro, fmtHours, hhmm } from '../lib/util';
 import { Header, Icon } from '../components/ui';
 import TimeTab from './TimeTab';
 import MaterialTab from './MaterialTab';
@@ -74,6 +73,7 @@ function Overview({ project }: { project: Project }) {
     return { minuten, regie, abger, material, notes: noteList.length, offen, photos, sketches };
   }, [id]);
 
+  const timer = useLiveQuery(() => getSetting<RunningTimer | null>('timer', null), []);
   const done = project.status === 'abgeschlossen';
 
   async function remove() {
@@ -84,6 +84,21 @@ function Overview({ project }: { project: Project }) {
 
   return (
     <>
+      {/* Zeit mit einem Tipp starten, ohne erst den Stunden-Reiter zu öffnen. */}
+      {!done && timer === null && (
+        <button type="button" className="btn primary start-zeit" onClick={() => setSetting('timer', { projectId: id, start: Date.now() })}>
+          <Icon name="play" size={18} /> Zeit starten
+        </button>
+      )}
+      {timer?.projectId === id && (
+        <a className="card timer running" href={`#/p/${id}/stunden`}>
+          <div>
+            <strong>Zeit läuft seit {hhmm(new Date(timer.start))} Uhr</strong>
+            <span className="muted">Zum Stoppen antippen</span>
+          </div>
+          <Icon name="chevron" size={18} />
+        </a>
+      )}
       <div className="stats">
         <a className="stat" href={`#/p/${id}/stunden`}>
           <span className="num">{fmtHours(stats?.minuten ?? 0)}</span>
@@ -112,8 +127,6 @@ function Overview({ project }: { project: Project }) {
             <span className={`chip ${done ? '' : 'on'}`}>{done ? 'Abgeschlossen' : 'Aktiv'}</span>{' '}
             {done && <span className={project.abgerechnet ? 'chip' : 'chip warn'}>{project.abgerechnet ? 'abgerechnet' : 'Rechnung offen'}</span>}
           </dd>
-          <dt>Gewerke</dt>
-          <dd>{project.gewerke.map(gewerkName).join(', ')}</dd>
           {project.kunde && (<><dt>Kunde</dt><dd>{project.kunde}</dd></>)}
           {(project.ansprechpartner || project.telefon) && (
             <>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GEWERKE } from '../gewerke';
+import { EINHEITEN, GEWERKE } from '../gewerke';
 import { TEMPLATES, templateById, templatesFor } from './templates';
 import type { Field, TableField, Template } from './types';
 
@@ -9,9 +9,9 @@ const fields = (t: Template): Field[] => t.sections.flatMap((s) => s.fields);
 const tables = (t: Template) => fields(t).filter((f): f is TableField => f.type === 'table');
 
 describe('Vorlagen', () => {
-  it('hat 12 bis 16 Vorlagen mit eindeutigen kebab-case-ids und gültiger Version', () => {
+  it('hat 12 bis 18 Vorlagen mit eindeutigen kebab-case-ids und gültiger Version', () => {
     expect(TEMPLATES.length).toBeGreaterThanOrEqual(12);
-    expect(TEMPLATES.length).toBeLessThanOrEqual(16);
+    expect(TEMPLATES.length).toBeLessThanOrEqual(18);
     expect(dupes(TEMPLATES.map((t) => t.id))).toEqual([]);
     for (const t of TEMPLATES) {
       expect(t.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
@@ -121,15 +121,47 @@ describe('Vorlagen', () => {
   });
 });
 
+describe('Elektro-Kataloge', () => {
+  it('haben rund 25 Tätigkeiten und mindestens 50 Materialien mit gültigen Einheiten, ohne Dubletten', () => {
+    const e = GEWERKE.find((g) => g.id === 'elektro')!;
+    expect(e.taetigkeiten.length).toBeGreaterThanOrEqual(25);
+    expect(e.material.length).toBeGreaterThanOrEqual(50);
+    expect(dupes(e.taetigkeiten)).toEqual([]);
+    expect(dupes(e.material.map(([b]) => b))).toEqual([]);
+    for (const [, einheit] of e.material) expect(EINHEITEN).toContain(einheit);
+  });
+});
+
 describe('templatesFor', () => {
-  it('liefert MSR vor allgemeinen, ohne Dubletten und ohne fremde Gewerke', () => {
-    const r = templatesFor(['msr']);
+  it('liefert Elektro vor allgemeinen, ohne Dubletten und ohne fremde Gewerke', () => {
+    const r = templatesFor(['elektro']);
     expect(dupes(r.map((t) => t.id))).toEqual([]);
-    const ersteAllg = r.findIndex((t) => !t.gewerke.includes('msr'));
+    const ersteAllg = r.findIndex((t) => !t.gewerke.includes('elektro'));
     expect(ersteAllg).toBeGreaterThan(0);
-    expect(r.slice(0, ersteAllg).every((t) => t.gewerke.includes('msr'))).toBe(true);
+    expect(r.slice(0, ersteAllg).every((t) => t.gewerke.includes('elektro'))).toBe(true);
     expect(r.slice(ersteAllg).every((t) => t.gewerke.includes('*'))).toBe(true);
-    expect(r.some((t) => t.gewerke.includes('heizung'))).toBe(false);
+    for (const fremd of ['msr', 'heizung', 'lueftung', 'sanitaer', 'schreiner']) expect(r.some((t) => t.gewerke.includes(fremd))).toBe(false);
+    const namen = r.map((t) => t.name);
+    expect(namen).toContain('Raumbuch Elektro');
+    expect(namen).toContain('Verteilerbelegung');
+  });
+
+  it('andere Vorlagen bleiben registriert, damit alte Protokolle öffnen', () => {
+    for (const id of ['msr-datenpunkte', 'heizung-druckprobe', 'lueftung-luftmengen', 'sanitaer-dichtheit', 'schreiner-tueren-fenster']) expect(templateById(id), id).toBeDefined();
+  });
+
+  it('Raumbuch Elektro: Spalten und Summen je Spalte', () => {
+    const t = templateById('elektro-raumbuch')!;
+    const tb = tables(t)[0];
+    expect(tb.columns.map((c) => c.id)).toEqual(['raum', 'steckdosen', 'schalter', 'licht', 'netzwerk', 'sonstiges', 'bemerkung']);
+    expect(tb.summary?.map((s) => s.column)).toEqual(['steckdosen', 'schalter', 'licht', 'netzwerk', 'sonstiges']);
+    expect(t.beschreibung).toContain('Arbeitshilfe – ersetzt nicht das vorgeschriebene Prüfprotokoll');
+  });
+
+  it('Verteilerbelegung: Spalten wie beauftragt', () => {
+    const t = templateById('elektro-verteilerbelegung')!;
+    expect(tables(t)[0].columns.map((c) => c.id)).toEqual(['kreis', 'bezeichnung', 'absicherung', 'rcd', 'querschnitt', 'verbraucher', 'bemerkung']);
+    expect(t.beschreibung).toContain('Arbeitshilfe – ersetzt nicht das vorgeschriebene Prüfprotokoll');
   });
 
   it('ohne Gewerke nur allgemeine', () => {

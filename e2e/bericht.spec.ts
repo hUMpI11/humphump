@@ -17,7 +17,7 @@ import {
 
 /** Baustelle mit Normal- und Regiestunden, Material, einem Foto und einer Skizze. */
 async function berichtsDaten(page: Page) {
-  await baustelleAnlegen(page, { name: 'Praxis Dr. Lang', gewerke: ['Elektro'] });
+  await baustelleAnlegen(page, { name: 'Praxis Dr. Lang' });
   await tab(page, 'Stunden');
   await stundenUhrzeit(page, '07:00', '12:00', 'Leitungen verlegt');
   await stundenUhrzeit(page, '13:00', '15:00', 'Zusätzliche Steckdosen Empfang', true);

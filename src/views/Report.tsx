@@ -81,7 +81,6 @@ export default function Report({ id }: { id: string }) {
   const sumRegie = times.filter((t) => t.regie).reduce((s, t) => s + t.minuten, 0);
   const zeitraum = von || bis ? `${von ? fmtDate(von, false) : 'Beginn'} – ${bis ? fmtDate(bis, false) : 'heute'}` : 'Gesamte Baustelle';
   const base = safeFilename(project.name);
-  const multi = project.gewerke.length > 1;
 
   const csvTimes = () =>
     shareOrDownload(
@@ -274,8 +273,6 @@ export default function Report({ id }: { id: string }) {
             {project.kunde && (<><dt>Kunde</dt><dd>{project.kunde}</dd></>)}
             {project.adresse && (<><dt>Adresse</dt><dd>{project.adresse}</dd></>)}
             {project.auftragsnr && (<><dt>Auftragsnr.</dt><dd>{project.auftragsnr}</dd></>)}
-            <dt>Gewerke</dt>
-            <dd>{project.gewerke.map(gewerkName).join(', ')}</dd>
           </dl>
 
           {(show.Stunden || nurRegie) && times.length > 0 && (
@@ -299,7 +296,6 @@ export default function Report({ id }: { id: string }) {
                       <td className="nw">{t.von && t.bis ? `${t.von}–${t.bis}` : ''}</td>
                       <td>
                         {t.regie && !nurRegie && <b>[Regie] </b>}
-                        {multi && <i>{gewerkName(t.gewerk)}: </i>}
                         {t.taetigkeit}
                         {t.fahrtKm ? ` (${fmtNumber(t.fahrtKm, 1)} km)` : ''}
                       </td>
