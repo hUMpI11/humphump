@@ -223,3 +223,29 @@ describe('Auslagen und Stundensatz', () => {
     expect(validateTombstone({ key: 'blobs:' + 'x'.repeat(100) + ':beleg', deletedAt: 5 }, NOW)).not.toBeNull();
   });
 });
+
+describe('Skizzen ab Version 0.4: Bemaßung, Symbole, Raster', () => {
+  const basis = { id: 's1', projectId: 'p1', titel: 'Plan', width: 1200, height: 1600, hasBackground: false, thumb: null, createdAt: 1, updatedAt: 2 };
+  const linie = { tool: 'line', color: '#111111', width: 4, points: [[0, 0], [100, 0]] };
+  it('alte Skizzen ohne Raster und ohne neue Werkzeuge bleiben unverändert gültig', () => {
+    const g = validateRecord('sketches', { ...basis, strokes: [linie] }, 10);
+    expect(g?.rec.strokes).toEqual([linie]);
+    expect(g?.rec.raster).toBeUndefined();
+  });
+  it('nimmt Bemaßung, Symbol mit Drehung und Raster an', () => {
+    const mass = { tool: 'mass', color: '#d92d20', width: 3, points: [[0, 0], [200, 0]], text: '2,45 m' };
+    const sym = { tool: 'symbol', color: '#111111', width: 3, points: [[50, 50]], symbol: 'steckdose-2', rotation: 90 };
+    const raster = { zelle: 40, meterProZelle: 0.5, sichtbar: true, einrasten: true };
+    const g = validateRecord('sketches', { ...basis, strokes: [linie, mass, sym], raster }, 10);
+    expect(g?.rec.strokes).toEqual([linie, mass, sym]);
+    expect(g?.rec.raster).toEqual(raster);
+  });
+  it('verwirft unbekannte Symbole, Bemaßung mit einem Punkt und kaputtes Raster', () => {
+    const sym = { tool: 'symbol', color: '#111', width: 3, points: [[1, 1]], symbol: 'gibtsnicht' };
+    expect(validateRecord('sketches', { ...basis, strokes: [sym] }, 10)).toBeNull();
+    const mass = { tool: 'mass', color: '#111', width: 3, points: [[1, 1]] };
+    expect(validateRecord('sketches', { ...basis, strokes: [mass] }, 10)).toBeNull();
+    expect(validateRecord('sketches', { ...basis, strokes: [], raster: { zelle: 0, meterProZelle: 1, sichtbar: true, einrasten: true } }, 10)).toBeNull();
+    expect(validateRecord('sketches', { ...basis, strokes: [{ ...linie, rotation: 999 }] }, 10)).toBeNull();
+  });
+});

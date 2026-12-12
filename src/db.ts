@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { SymbolId } from './lib/symbole';
 import type { FieldValue } from './protocols/types';
 import { installChangeTracking } from './sync/tracking';
 
@@ -124,7 +125,13 @@ export interface Photo {
   createdAt: number;
 }
 
-export type SketchTool = 'pen' | 'line' | 'rect' | 'text' | 'eraser';
+/**
+ * Werkzeuge einer Skizze. Seit Version 0.4 zusätzlich:
+ *  - 'mass':   Bemaßung zwischen points[0] und points[1]; `text` überschreibt die berechnete Länge (optional).
+ *  - 'symbol': Elektro-Symbol `symbol` an points[0], gedreht um `rotation` Grad.
+ * Neue Werkzeuge nur ergänzen und zugleich in src/sync/validate.ts zulassen.
+ */
+export type SketchTool = 'pen' | 'line' | 'rect' | 'text' | 'eraser' | 'mass' | 'symbol';
 
 export interface Stroke {
   tool: SketchTool;
@@ -132,6 +139,21 @@ export interface Stroke {
   width: number;
   points: [number, number][];
   text?: string;
+  /** nur bei tool 'symbol' */
+  symbol?: SymbolId;
+  /** Drehung in Grad (−360 … 360), nur bei 'symbol' und 'text' */
+  rotation?: number;
+}
+
+/**
+ * Raster und Maßstab einer Skizze. `zelle` ist die Kantenlänge eines Rasterkästchens in
+ * Zeichenflächen-Einheiten, `meterProZelle` der reale Wert dafür (z. B. 0,5 m).
+ */
+export interface SketchRaster {
+  zelle: number;
+  meterProZelle: number;
+  sichtbar: boolean;
+  einrasten: boolean;
 }
 
 /**
@@ -145,6 +167,8 @@ export interface Sketch {
   width: number;
   height: number;
   strokes: Stroke[];
+  /** Raster und Maßstab; fehlt bei älteren Skizzen (dann ohne Raster und ohne Maßstab). */
+  raster?: SketchRaster;
   hasBackground: boolean;
   thumb: ArrayBuffer | null;
   createdAt: number;

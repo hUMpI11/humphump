@@ -1,3 +1,4 @@
+import { SYMBOL_IDS } from '../lib/symbole';
 import { MAX_BETRAG_CENT, MAX_STUNDENSATZ_CENT } from '../lib/util';
 /*
  * Prüfung einer Sicherungsdatei, Zeile für Zeile. Reine Funktionen ohne Datenbank.
@@ -79,7 +80,16 @@ const strList = (maxItems: number, maxLen: number): Check => (v) => {
   return v.every((s) => typeof s === 'string' && s.length <= maxLen) ? v : INVALID;
 };
 
-const TOOLS = ['pen', 'line', 'rect', 'text', 'eraser'];
+/** Raster und Maßstab einer Skizze (optional; ältere Skizzen haben keins). */
+function raster(v: unknown): unknown {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return INVALID;
+  const r = v as Rec;
+  if (num(1, 4096)(r.zelle) === INVALID || num(0.001, 1000)(r.meterProZelle) === INVALID) return INVALID;
+  if (typeof r.sichtbar !== 'boolean' || typeof r.einrasten !== 'boolean') return INVALID;
+  return { zelle: r.zelle, meterProZelle: r.meterProZelle, sichtbar: r.sichtbar, einrasten: r.einrasten };
+}
+
+const TOOLS = ['pen', 'line', 'rect', 'text', 'eraser', 'mass', 'symbol'];
 function strokes(v: unknown): unknown {
   if (!Array.isArray(v) || v.length > MAX_STROKES) return INVALID;
   let points = 0;
@@ -96,8 +106,13 @@ function strokes(v: unknown): unknown {
       if (!Array.isArray(p) || p.length !== 2 || !p.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1e6)) return INVALID;
     }
     if (st.text !== undefined && str(2000)(st.text) === INVALID) return INVALID;
+    if (st.tool === 'mass' && st.points.length < 2) return INVALID;
+    if (st.tool === 'symbol' && (st.points.length < 1 || typeof st.symbol !== 'string' || !SYMBOL_IDS.includes(st.symbol))) return INVALID;
+    if (st.rotation !== undefined && num(-360, 360)(st.rotation) === INVALID) return INVALID;
     const clean: Rec = { tool: st.tool, color: st.color, width: st.width, points: st.points };
     if (st.text !== undefined) clean.text = st.text;
+    if (st.tool === 'symbol') clean.symbol = st.symbol;
+    if (st.rotation !== undefined) clean.rotation = st.rotation;
     out.push(clean);
   }
   return out;
@@ -195,6 +210,7 @@ const SPECS: Record<string, Spec> = {
     required: {
       id: id(), projectId: id(), titel: str(), width: num(1, 8192), height: num(1, 8192), strokes, hasBackground: bool, thumb: nullable(buffer(MAX_THUMB)),
     },
+    optional: { raster },
   },
   blobs: {
     required: { id: id(MAX_BLOB_ID), projectId: id(), data: buffer(MAX_BLOB), mime: oneOf('image/jpeg', 'image/png') },

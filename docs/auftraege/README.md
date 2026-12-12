@@ -22,6 +22,8 @@ Die Hauptsession hat das Gerüst angelegt (Schema, Vertragstypen, Routen, leere 
 | [L](L-sicherheitsupdate.md) | infra-connectivity | Sicherheits-Update: Abhängigkeiten, Lieferkette, kleine Fehler |
 | [M](M-auslagen-daten.md) | infra-connectivity | Auslagen: Prüfung, Abgleich, Belegfotos in der Sicherung |
 | [N](N-auslagen-oberflaeche.md) | ui-designer | Auslagen mit Betrag und Beleg, Stundensatz, Abrechnung |
+| [O](O-skizze.md) | ui-designer | Skizze: Raster, Maßstab, Bemaßung, Lineal, Elektro-Symbole, Zoomen |
+| [P](P-elektro-bedienung.md) | ui-designer | Elektro-Fokus: Kataloge, Vorlagen, schlankere Bedienung |
 
 ## Für alle Aufträge gilt
 
