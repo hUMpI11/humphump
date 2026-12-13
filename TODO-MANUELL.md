@@ -36,6 +36,7 @@ Hier steht, was nur ein Mensch entscheiden oder erledigen kann (`CLAUDE.md`, Reg
 21. **Elektro-Kataloge (seit 0.4):** Tätigkeiten (27) und Material (57) samt Reihenfolge der Schnellauswahl sind ein Vorschlag, nicht vom Elektriker geprüft. Bitte durchsehen; was man selbst erfasst, rückt automatisch nach vorn. Änderungen in `src/gewerke.ts`.
 22. **Skizzen-Symbole:** „Taster“ und „CEE-Steckdose“ sind vereinfacht gezeichnet. Passen die Symbole so, oder sollen sie näher an die gewohnte Darstellung (DIN EN 60617)?
 23. **Gewerk im CSV-Export:** Die Spalte „Gewerk“ bleibt (Daten unverändert). Weglassen?
+24. **„Abrechnung zurücknehmen“ (seit 0.4.1):** nimmt nur das Kennzeichen der Baustelle zurück; Stunden und Auslagen bleiben abgerechnet (einzeln oder über die Stundenliste zurücksetzen). Sollen die Einträge mit zurückgesetzt werden? Dann mit Rückfrage, weil sich früher einzeln markierte Einträge nicht unterscheiden lassen.
 
 ## Manuelle Schritte
 

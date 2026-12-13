@@ -22,8 +22,12 @@ export default function PhotosTab({ project }: { project: Project }) {
     if (!files.length) return;
     setBusy(true);
     setError('');
-    const { fehlgeschlagen: failed } = await fotosSpeichern(project.id, files);
-    setBusy(false);
+    let failed = files.length;
+    try {
+      failed = (await fotosSpeichern(project.id, files)).fehlgeschlagen;
+    } finally {
+      setBusy(false);
+    }
     if (failed) setError(`${failed} Bild(er) konnten nicht gespeichert werden (Format nicht lesbar oder Speicher voll).`);
   }
 

@@ -91,8 +91,14 @@ function Overview({ project }: { project: Project }) {
     e.target.value = '';
     if (!files.length) return;
     setFotoStatus('laeuft');
-    const r = await fotosSpeichern(id, files);
-    const ok = r.gespeichert > 0;
+    let r = { gespeichert: 0, fehlgeschlagen: files.length };
+    try {
+      r = await fotosSpeichern(id, files);
+    } catch {
+      /* unten als Fehler angezeigt */
+    }
+    // Teilerfolg nicht als Erfolg verkaufen.
+    const ok = r.gespeichert > 0 && r.fehlgeschlagen === 0;
     setFotoStatus(ok ? 'ok' : 'fehler');
     // Die Bestätigung verschwindet von selbst; ein Fehler bleibt stehen, bis man es erneut versucht.
     if (ok) window.setTimeout(() => setFotoStatus((s) => (s === 'ok' ? '' : s)), 4000);
@@ -100,20 +106,19 @@ function Overview({ project }: { project: Project }) {
 
   /** Baustelle und alle offenen Einträge gemeinsam, damit sich die Anzeige nicht widerspricht. */
   async function alsAbgerechnetMarkieren() {
-    const zeiten = (daten?.times ?? []).filter((t) => !t.abgerechnet);
-    const auslagen = (daten?.expenses ?? []).filter((a) => !a.abgerechnet);
+    // Frisch aus der DB, nicht aus der Live-Abfrage (die ist beim ersten Render noch leer).
+    const zeiten = await db.times.where('projectId').equals(id).filter((t) => !t.abgerechnet).toArray();
+    const auslagen = await db.expenses.where('projectId').equals(id).filter((a) => !a.abgerechnet).toArray();
     if (zeiten.length + auslagen.length > 0) {
       if (!window.confirm(offenFrage('Baustelle und alles Offene als abgerechnet markieren?', zeiten, auslagen, project.stundensatzCent))) return;
     }
     await db.transaction('rw', db.projects, db.times, db.expenses, async () => {
       const now = Date.now();
       await db.projects.update(id, { abgerechnet: true, updatedAt: now });
+      // Genau die Einträge, die in der Rückfrage gezählt wurden – nichts, was inzwischen dazugekommen ist.
       // updatedAt der Zeiten stempelt der Änderungsverfolgungs-Hook (TimeEntry hat kein Feld im Typ).
-      // Frisch lesen: zwischen Rückfrage und Schreiben kann sich etwas geändert haben.
-      const offeneZeiten = await db.times.where('projectId').equals(id).filter((t) => !t.abgerechnet).toArray();
-      const offeneAuslagen = await db.expenses.where('projectId').equals(id).filter((a) => !a.abgerechnet).toArray();
-      for (const t of offeneZeiten) await db.times.update(t.id, { abgerechnet: true });
-      for (const a of offeneAuslagen) await db.expenses.update(a.id, { abgerechnet: true, updatedAt: now });
+      for (const t of zeiten) await db.times.update(t.id, { abgerechnet: true });
+      for (const a of auslagen) await db.expenses.update(a.id, { abgerechnet: true, updatedAt: now });
     });
   }
 
@@ -150,7 +155,7 @@ function Overview({ project }: { project: Project }) {
       )}
       {fotoStatus === 'fehler' && (
         <p className="error" role="alert">
-          Das Foto konnte nicht gespeichert werden (Format nicht lesbar oder Speicher voll).
+          Nicht jedes Foto konnte gespeichert werden (Format nicht lesbar, Datei zu groß oder Speicher voll).
         </p>
       )}
       {timer?.projectId === id && (

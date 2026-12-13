@@ -4,6 +4,7 @@ import { isoDate, uid } from './util';
 
 export const PHOTO_MAX_EDGE = 1600;
 const THUMB_EDGE = 400;
+const MAX_DATEI = 40 * 1024 * 1024;
 
 /**
  * Speichert Bilddateien als Fotos einer Baustelle (verkleinert, mit Vorschaubild) und liefert die Zahl der
@@ -15,6 +16,8 @@ export async function fotosSpeichern(projectId: string, files: File[]): Promise<
   let gespeichert = 0;
   for (const file of files) {
     try {
+      // Sehr große Dateien sprengen auf dem iPhone beim Dekodieren den Speicher.
+      if (file.size > MAX_DATEI || (file.type && !file.type.startsWith('image/'))) throw new Error('ungeeignet');
       const img = await loadImage(file);
       const full = await scaleImage(img, PHOTO_MAX_EDGE, 0.8);
       const thumb = await scaleImage(img, THUMB_EDGE, 0.7);
@@ -28,6 +31,7 @@ export async function fotosSpeichern(projectId: string, files: File[]): Promise<
       fehlgeschlagen++;
     }
   }
-  await touchProject(projectId);
+  // Nur die Sortierung der Liste; scheitert das (z. B. Speicher voll), sind die Fotos trotzdem gespeichert.
+  await touchProject(projectId).catch(() => undefined);
   return { gespeichert, fehlgeschlagen };
 }
