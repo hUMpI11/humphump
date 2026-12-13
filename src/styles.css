@@ -170,7 +170,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .app.is-home .main { display: none; }
 .app.is-detail .sidebar { display: none; }
 
-@media (min-width: 900px) {
+/* Liste und Detail nebeneinander nur im Querformat: im iPad-Hochformat bleibt für das Detail sonst zu wenig Breite
+   (Reiter abgeschnitten, Formulare gequetscht) – dort wie am iPhone eine Spalte, wie iOS-Apps im Hochformat. */
+@media (min-width: 900px) and (orientation: landscape) {
   .app.is-home .main, .app.is-detail .sidebar { display: flex; }
   .sidebar { flex: 0 0 var(--sidebar-w); border-right: 1px solid var(--line); }
   .main .back[href='#/'] { display: none; } /* Liste ist ohnehin sichtbar */
@@ -215,6 +217,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 @media (min-width: 900px) {
+  /* Passt eine Reiterzeile doch einmal nicht (große Schrift), wird sie wischbar statt abgeschnitten. */
+  .tabbar { overflow-x: auto; scrollbar-width: none; }
+  .tabbar::-webkit-scrollbar { display: none; }
   .tabbar { order: 0; border-top: 0; border-bottom: 1px solid var(--line); padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }
   .tabbar a { flex: 1 0 auto; flex-direction: row; justify-content: center; gap: var(--sp-1); font-size: var(--fs-s); padding: var(--sp-2) var(--sp-1); }
   .tabbar a.on { background: var(--accent-soft); }

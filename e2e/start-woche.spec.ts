@@ -144,6 +144,29 @@ test.describe('Layout', () => {
     await expect(hauptbereich(page).getByText('Materialpositionen')).toBeVisible();
   });
 
+  test('iPad hochkant: eine Spalte wie am iPhone, alle Reiter vollständig sichtbar', async ({ page }, testInfo) => {
+    test.skip(!istIpad(testInfo.project.name), 'Drehen nur im iPad-Format');
+    // Gängige Hochformat-Breiten: iPad 10/Air 11 (820), Pro 11 (834), Pro 13 (1024).
+    for (const [w, h] of [[820, 1180], [834, 1194], [1024, 1366]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/#/');
+      if ((await seitenleiste(page).locator('.project-card').count()) === 0) await baustelleAnlegen(page, { name: 'Heizung Müller' });
+      await page.goto('/#/');
+      await expect(hauptbereich(page)).toBeHidden();
+      await seitenleiste(page).locator('.project-card').first().click();
+      await expect(seitenleiste(page)).toBeHidden();
+      const main = (await hauptbereich(page).boundingBox())!;
+      expect(main.width).toBeGreaterThan(w - 2);
+      // Kein Reiter abgeschnitten
+      const tabs = page.locator('.tabbar a');
+      for (let i = 0; i < (await tabs.count()); i++) {
+        const b = (await tabs.nth(i).boundingBox())!;
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(w + 1);
+      }
+    }
+  });
+
   test('Telefon: Detail ersetzt die Liste', async ({ page }, testInfo) => {
     test.skip(istIpad(testInfo.project.name), 'Einspaltig nur im Telefon-Format');
     await baustelleAnlegen(page, { name: 'Heizung Müller' });
