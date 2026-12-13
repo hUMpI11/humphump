@@ -9,9 +9,10 @@ export default function ProjectList({ activeId }: { activeId?: string }) {
   const [showDone, setShowDone] = useState(false);
 
   const data = useLiveQuery(async () => {
-    const [projects, times, notes, timer, lastBackup] = await Promise.all([
+    const [projects, times, expenses, notes, timer, lastBackup] = await Promise.all([
       db.projects.toArray(),
       db.times.toArray(),
+      db.expenses.toArray(),
       db.notes.toArray(),
       getSetting<RunningTimer | null>('timer', null),
       getSetting<string>('letzteSicherung', ''),
@@ -20,17 +21,21 @@ export default function ProjectList({ activeId }: { activeId?: string }) {
     const monday = weekStart(today);
     const minutes = new Map<string, number>();
     const offen = new Map<string, number>();
+    // Einträge, die noch auf keiner Rechnung stehen (für „teils offen“ bei Altdaten mit abgerechneter Baustelle)
+    const unabgerechnet = new Set<string>();
     let heute = 0;
     let woche = 0;
     for (const t of times) {
+      if (!t.abgerechnet) unabgerechnet.add(t.projectId);
       minutes.set(t.projectId, (minutes.get(t.projectId) ?? 0) + t.minuten);
       if (t.datum === today) heute += t.minuten;
       if (t.datum >= monday && t.datum <= addDays(monday, 6)) woche += t.minuten;
     }
+    for (const a of expenses) if (!a.abgerechnet) unabgerechnet.add(a.projectId);
     for (const n of notes) if (n.todo && !n.done) offen.set(n.projectId, (offen.get(n.projectId) ?? 0) + 1);
     // Ohne Sicherung reicht ein verlorenes Handy, und alle Nachweise sind weg – also erinnern.
     const backupFaellig = times.length + notes.length > 0 && (!lastBackup || lastBackup < addDays(today, -7));
-    return { projects: projects.sort((a, b) => b.updatedAt - a.updatedAt), minutes, offen, heute, woche, timer, backupFaellig, lastBackup };
+    return { projects: projects.sort((a, b) => b.updatedAt - a.updatedAt), minutes, offen, unabgerechnet, heute, woche, timer, backupFaellig, lastBackup };
   }, []);
 
   const q = query.trim().toLowerCase();
@@ -132,7 +137,11 @@ export default function ProjectList({ activeId }: { activeId?: string }) {
                   <span className="muted">{[p.kunde, p.adresse].filter(Boolean).join(' · ') || 'Keine Kundendaten'}</span>
                   <span className="chips">
                     {data?.offen.get(p.id) ? <span className="chip warn">{data.offen.get(p.id)} offen</span> : null}
-                    {p.status === 'abgeschlossen' && <span className={p.abgerechnet ? 'chip' : 'chip warn'}>{p.abgerechnet ? 'abgerechnet' : 'Rechnung offen'}</span>}
+                    {p.status === 'abgeschlossen' && (
+                      <span className={p.abgerechnet && !data?.unabgerechnet.has(p.id) ? 'chip' : 'chip warn'}>
+                        {!p.abgerechnet ? 'Rechnung offen' : data?.unabgerechnet.has(p.id) ? 'teils offen' : 'abgerechnet'}
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="card-side">

@@ -511,3 +511,17 @@ button.chip.zeit-regie { flex: none; min-height: var(--touch); padding: 0 var(--
 /* Bericht: Hinweis unter der Unterschrift, wenn danach etwas erfasst oder geändert wurde */
 .nach-unterschrift { display: block; margin-top: var(--sp-1); color: var(--danger); font-weight: var(--fw-bold); }
 @media print { .nach-unterschrift { color: #000; } }
+
+/* ---------- Feinschliff 0.4.1: Übersicht ---------- */
+.schnell { display: flex; gap: var(--sp-3); margin-bottom: var(--pad); }
+.schnell .btn { flex: 1; min-width: 0; }
+.schnell .btn.start-zeit { margin-bottom: 0; flex: 2; }
+.okbox { background: var(--success-bg); color: var(--success); border-radius: var(--radius-m); padding: var(--sp-3) var(--pad); margin-bottom: var(--pad); display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.uebersicht-spalten { display: flex; flex-direction: column; }
+.aktionen { margin-top: var(--sp-4); }
+.aktionen .row { color: var(--accent); text-align: left; }
+.aktionen .row.danger { color: var(--danger); }
+@media (min-width: 700px) {
+  .uebersicht-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); align-items: start; }
+}
+.uebersicht-spalten + .btn.primary { display: flex; width: 100%; }

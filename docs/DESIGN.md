@@ -47,3 +47,8 @@ Lösung: Im Modus `display-mode: standalone` setzt `--sat-luft` einen festen Zus
 
 ## Skizze (Auftrag O)
 Eigene Styles in `src/sketch.css`, nur Tokens. Aufbau des Editors: Kopfzeile (Fertig, Titel, Rückgängig, Wiederholen, Mehr), Leiste „Maßstab / Einpassen / Raster / Lineal“ über der Zeichenfläche (verdeckt nichts), Zeichenfläche mit Ebenen Foto, Raster, Zeichnung, Hilfsebene (Auswahl, Lineal; nie im gespeicherten Bild), unten Werkzeuge (8, je 44 px), Strichstärke, Farben; bei „Symbol“ zusätzlich die wischbare Palette. „Mehr“ öffnet Raster, Einrasten, Rastergröße, Maßstab, Kalibrieren, Skizze löschen. Zoom und Verschieben mit zwei Fingern (Mausrad am Desktop) als CSS-Transformation, „Einpassen“ setzt zurück. Canvas-Farben (Raster, Lineal, Auswahl, Symbol-Saum) sind wie bei den anderen Leinwänden bewusst feste Werte, damit der Export unabhängig vom Modus gleich ist. Symbolgröße steckt in `Stroke.width` (Größe = Breite × 10), damit der Datenvertrag kein Zusatzfeld braucht.
+
+## Feinschliff 0.4.1 (Auftrag Q)
+- Übersicht: ein Hauptknopf „Bericht / PDF / Export“, darunter die übrigen Aktionen als gruppierte Liste (`ul.rows.card.aktionen`), „Baustelle löschen“ in eigener roter Gruppe. Ab 700 px stehen Abrechnung und Stammdaten nebeneinander (`.uebersicht-spalten`).
+- Schnellaktionen `.schnell`: „Zeit starten“ und „Foto“ (Kamera direkt, `src/lib/fotos.ts` gemeinsam mit dem Fotos-Reiter). Bestätigung `.okbox`.
+- Abrechnung: „Als abgerechnet markieren“ (Baustelle) markiert nach Rückfrage auch alle offenen Einträge in einer Transaktion. Zurücknehmen betrifft nur die Baustelle. Altdaten mit offenen Einträgen: Hinweis in der Karte, Chip „teils offen“ (Warnfarbe) in Liste und Übersicht.

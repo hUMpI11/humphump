@@ -1,14 +1,12 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, touchProject, type Photo, type Project } from '../db';
-import { loadImage, scaleImage } from '../lib/image';
+import { db, type Photo, type Project } from '../db';
+import { loadImage } from '../lib/image';
+import { fotosSpeichern } from '../lib/fotos';
 import { shareOrDownload } from '../lib/export';
 import { go } from '../lib/router';
-import { fmtDate, groupByDate, isoDate, safeFilename, uid } from '../lib/util';
+import { fmtDate, groupByDate, safeFilename, uid } from '../lib/util';
 import { BufferImg, Empty, Fab, Field, Sheet } from '../components/ui';
-
-export const PHOTO_MAX_EDGE = 1600;
-const THUMB_EDGE = 400;
 
 export default function PhotosTab({ project }: { project: Project }) {
   const photos = useLiveQuery(() => db.photos.where('projectId').equals(project.id).toArray(), [project.id]);
@@ -24,22 +22,7 @@ export default function PhotosTab({ project }: { project: Project }) {
     if (!files.length) return;
     setBusy(true);
     setError('');
-    let failed = 0;
-    for (const file of files) {
-      try {
-        const img = await loadImage(file);
-        const full = await scaleImage(img, PHOTO_MAX_EDGE, 0.8);
-        const thumb = await scaleImage(img, THUMB_EDGE, 0.7);
-        const id = uid();
-        await db.transaction('rw', db.photos, db.blobs, async () => {
-          await db.blobs.add({ id, projectId: project.id, data: full.data, mime: full.mime });
-          await db.photos.add({ id, projectId: project.id, datum: isoDate(), caption: '', thumb: thumb.data, createdAt: Date.now() });
-        });
-      } catch {
-        failed++;
-      }
-    }
-    await touchProject(project.id);
+    const { fehlgeschlagen: failed } = await fotosSpeichern(project.id, files);
     setBusy(false);
     if (failed) setError(`${failed} Bild(er) konnten nicht gespeichert werden (Format nicht lesbar oder Speicher voll).`);
   }

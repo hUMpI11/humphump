@@ -1,7 +1,9 @@
+import { useRef, useState, type ChangeEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, deleteProject, getSetting, setSetting, type Project, type RunningTimer } from '../db';
+import { db, deleteProject, getSetting, setSetting, type Expense, type Project, type RunningTimer, type TimeEntry } from '../db';
 import { go, type Tab } from '../lib/router';
 import { abrechnung } from '../lib/abrechnung';
+import { fotosSpeichern } from '../lib/fotos';
 import { fmtEuro, fmtHours, hhmm } from '../lib/util';
 import { Header, Icon } from '../components/ui';
 import TimeTab from './TimeTab';
@@ -73,8 +75,44 @@ function Overview({ project }: { project: Project }) {
     return { minuten, regie, abger, material, notes: noteList.length, offen, photos, sketches };
   }, [id]);
 
+  const daten = useLiveQuery(async () => {
+    const [times, expenses] = await Promise.all([db.times.where('projectId').equals(id).toArray(), db.expenses.where('projectId').equals(id).toArray()]);
+    return { times, expenses };
+  }, [id]);
+
   const timer = useLiveQuery(() => getSetting<RunningTimer | null>('timer', null), []);
   const done = project.status === 'abgeschlossen';
+  const kamera = useRef<HTMLInputElement>(null);
+  const [fotoStatus, setFotoStatus] = useState<'' | 'laeuft' | 'ok' | 'fehler'>('');
+
+  /** Gleiche Speicherlogik wie der Fotos-Reiter (src/lib/fotos.ts). */
+  async function fotoAufgenommen(e: ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = '';
+    if (!files.length) return;
+    setFotoStatus('laeuft');
+    const r = await fotosSpeichern(id, files);
+    setFotoStatus(r.gespeichert > 0 ? 'ok' : 'fehler');
+  }
+
+  /** Baustelle und alle offenen Einträge gemeinsam, damit sich die Anzeige nicht widerspricht. */
+  async function alsAbgerechnetMarkieren() {
+    const zeiten = (daten?.times ?? []).filter((t) => !t.abgerechnet);
+    const auslagen = (daten?.expenses ?? []).filter((a) => !a.abgerechnet);
+    if (zeiten.length + auslagen.length > 0) {
+      if (!window.confirm(offenFrage('Baustelle und alles Offene als abgerechnet markieren?', zeiten, auslagen, project.stundensatzCent))) return;
+    }
+    await db.transaction('rw', db.projects, db.times, db.expenses, async () => {
+      const now = Date.now();
+      await db.projects.update(id, { abgerechnet: true, updatedAt: now });
+      // updatedAt der Zeiten stempelt der Änderungsverfolgungs-Hook (TimeEntry hat kein Feld im Typ).
+      // Frisch lesen: zwischen Rückfrage und Schreiben kann sich etwas geändert haben.
+      const offeneZeiten = await db.times.where('projectId').equals(id).filter((t) => !t.abgerechnet).toArray();
+      const offeneAuslagen = await db.expenses.where('projectId').equals(id).filter((a) => !a.abgerechnet).toArray();
+      for (const t of offeneZeiten) await db.times.update(t.id, { abgerechnet: true });
+      for (const a of offeneAuslagen) await db.expenses.update(a.id, { abgerechnet: true, updatedAt: now });
+    });
+  }
 
   async function remove() {
     if (!window.confirm(`Baustelle „${project.name}“ mit ALLEN Stunden, Materialien, Notizen, Fotos und Skizzen endgültig löschen?`)) return;
@@ -84,11 +122,33 @@ function Overview({ project }: { project: Project }) {
 
   return (
     <>
-      {/* Zeit mit einem Tipp starten, ohne erst den Stunden-Reiter zu öffnen. */}
-      {!done && timer === null && (
-        <button type="button" className="btn primary start-zeit" onClick={() => setSetting('timer', { projectId: id, start: Date.now() })}>
-          <Icon name="play" size={18} /> Zeit starten
-        </button>
+      {/* Zeit und Foto mit einem Tipp, ohne erst einen Reiter zu öffnen. */}
+      {!done && (
+        <div className="schnell">
+          {timer === null && (
+            <button type="button" className="btn primary start-zeit" onClick={() => setSetting('timer', { projectId: id, start: Date.now() })}>
+              <Icon name="play" size={18} /> Zeit starten
+            </button>
+          )}
+          <button type="button" className="btn foto-knopf" onClick={() => kamera.current?.click()} disabled={fotoStatus === 'laeuft'}>
+            <Icon name="camera" size={18} /> Foto
+          </button>
+          <input ref={kamera} type="file" accept="image/*" capture="environment" hidden onChange={fotoAufgenommen} />
+        </div>
+      )}
+      {fotoStatus === 'laeuft' && <p className="calc" role="status">Foto wird gespeichert …</p>}
+      {fotoStatus === 'ok' && (
+        <p className="okbox" role="status">
+          Foto gespeichert.{' '}
+          <a className="inline-link" href={`#/p/${id}/fotos`}>
+            Zu den Fotos
+          </a>
+        </p>
+      )}
+      {fotoStatus === 'fehler' && (
+        <p className="error" role="alert">
+          Das Foto konnte nicht gespeichert werden (Format nicht lesbar oder Speicher voll).
+        </p>
       )}
       {timer?.projectId === id && (
         <a className="card timer running" href={`#/p/${id}/stunden`}>
@@ -118,88 +178,104 @@ function Overview({ project }: { project: Project }) {
         </a>
       </div>
 
-      <AbrechnungsKarte project={project} />
-
-      <section className="card block">
-        <dl className="facts">
-          <dt>Status</dt>
-          <dd>
-            <span className={`chip ${done ? '' : 'on'}`}>{done ? 'Abgeschlossen' : 'Aktiv'}</span>{' '}
-            {done && <span className={project.abgerechnet ? 'chip' : 'chip warn'}>{project.abgerechnet ? 'abgerechnet' : 'Rechnung offen'}</span>}
-          </dd>
-          {project.kunde && (<><dt>Kunde</dt><dd>{project.kunde}</dd></>)}
-          {(project.ansprechpartner || project.telefon) && (
-            <>
-              <dt>Kontakt</dt>
-              <dd>
-                {project.ansprechpartner}
-                {project.ansprechpartner && project.telefon ? ' · ' : ''}
-                {project.telefon && (
-                  <a href={`tel:${project.telefon.replace(/[^\d+]/g, '')}`} className="inline-link">
-                    <Icon name="phone" size={16} /> {project.telefon}
-                  </a>
-                )}
-              </dd>
-            </>
-          )}
-          {project.auftragsnr && (<><dt>Auftragsnr.</dt><dd>{project.auftragsnr}</dd></>)}
-          {project.adresse && (
-            <>
-              <dt>Adresse</dt>
-              <dd>
-                <a href={`https://maps.apple.com/?q=${encodeURIComponent(project.adresse)}`} target="_blank" rel="noreferrer" className="inline-link">
-                  <Icon name="pin" size={16} /> {project.adresse}
-                </a>
-              </dd>
-            </>
-          )}
-          {project.beschreibung && (<><dt>Beschreibung</dt><dd className="pre">{project.beschreibung}</dd></>)}
-        </dl>
-      </section>
-
-      <div className="button-col">
-        <a className="btn primary" href={`#/p/${id}/bericht`}>
-          Bericht / PDF / Export
-        </a>
-        <a className="btn" href={`#/p/${id}/bearbeiten`}>
-          Stammdaten bearbeiten
-        </a>
-        {done && (
-          <button type="button" className="btn" onClick={() => db.projects.update(id, { abgerechnet: !project.abgerechnet })}>
-            {project.abgerechnet ? 'Abrechnung zurücknehmen' : 'Als abgerechnet markieren'}
-          </button>
-        )}
-        <button type="button" className="btn" onClick={() => db.projects.update(id, { status: done ? 'aktiv' : 'abgeschlossen', updatedAt: Date.now() })}>
-          {done ? 'Wieder aktivieren' : 'Baustelle abschließen'}
-        </button>
-        <button type="button" className="btn danger" onClick={remove}>
-          Baustelle löschen
-        </button>
+      <div className="uebersicht-spalten">
+        <AbrechnungsKarte project={project} times={daten?.times ?? []} expenses={daten?.expenses ?? []} />
+        <Stammdaten project={project} done={done} teilsOffen={!!project.abgerechnet && !!daten && (daten.times.some((t) => !t.abgerechnet) || daten.expenses.some((a) => !a.abgerechnet))} />
       </div>
+
+      <a className="btn primary" href={`#/p/${id}/bericht`}>
+        Bericht / PDF / Export
+      </a>
+
+      <ul className="rows card aktionen">
+        <li>
+          <a className="row" href={`#/p/${id}/bearbeiten`}>
+            <span className="row-main">Stammdaten bearbeiten</span>
+          </a>
+        </li>
+        {done && (
+          <li>
+            <button type="button" className="row" onClick={project.abgerechnet ? () => db.projects.update(id, { abgerechnet: false, updatedAt: Date.now() }) : alsAbgerechnetMarkieren}>
+              <span className="row-main">{project.abgerechnet ? 'Abrechnung zurücknehmen' : 'Als abgerechnet markieren'}</span>
+            </button>
+          </li>
+        )}
+        <li>
+          <button type="button" className="row" onClick={() => db.projects.update(id, { status: done ? 'aktiv' : 'abgeschlossen', updatedAt: Date.now() })}>
+            <span className="row-main">{done ? 'Wieder aktivieren' : 'Baustelle abschließen'}</span>
+          </button>
+        </li>
+      </ul>
+      <ul className="rows card aktionen">
+        <li>
+          <button type="button" className="row danger" onClick={remove}>
+            <span className="row-main">Baustelle löschen</span>
+          </button>
+        </li>
+      </ul>
     </>
   );
 }
 
+/** Kennzeichen und Kontaktdaten der Baustelle. */
+function Stammdaten({ project, done, teilsOffen }: { project: Project; done: boolean; teilsOffen: boolean }) {
+  return (
+    <section className="card block">
+      <dl className="facts">
+        <dt>Status</dt>
+        <dd>
+          <span className={`chip ${done ? '' : 'on'}`}>{done ? 'Abgeschlossen' : 'Aktiv'}</span>{' '}
+          {done && (
+              <span className={project.abgerechnet && !teilsOffen ? 'chip' : 'chip warn'}>
+                {!project.abgerechnet ? 'Rechnung offen' : teilsOffen ? 'teils offen' : 'abgerechnet'}
+              </span>
+            )}
+        </dd>
+        {project.kunde && (<><dt>Kunde</dt><dd>{project.kunde}</dd></>)}
+        {(project.ansprechpartner || project.telefon) && (
+          <>
+            <dt>Kontakt</dt>
+            <dd>
+              {project.ansprechpartner}
+              {project.ansprechpartner && project.telefon ? ' · ' : ''}
+              {project.telefon && (
+                <a href={`tel:${project.telefon.replace(/[^\d+]/g, '')}`} className="inline-link">
+                  <Icon name="phone" size={16} /> {project.telefon}
+                </a>
+              )}
+            </dd>
+          </>
+        )}
+        {project.auftragsnr && (<><dt>Auftragsnr.</dt><dd>{project.auftragsnr}</dd></>)}
+        {project.adresse && (
+          <>
+            <dt>Adresse</dt>
+            <dd>
+              <a href={`https://maps.apple.com/?q=${encodeURIComponent(project.adresse)}`} target="_blank" rel="noreferrer" className="inline-link">
+                <Icon name="pin" size={16} /> {project.adresse}
+              </a>
+            </dd>
+          </>
+        )}
+        {project.beschreibung && (<><dt>Beschreibung</dt><dd className="pre">{project.beschreibung}</dd></>)}
+      </dl>
+    </section>
+  );
+}
+
 /** Offene und bereits abgerechnete Beträge. Kleinunternehmer: Beträge wie erfasst, keine Steuerzeilen. */
-function AbrechnungsKarte({ project }: { project: Project }) {
+function AbrechnungsKarte({ project, times, expenses }: { project: Project; times: TimeEntry[]; expenses: Expense[] }) {
   const id = project.id;
-  const daten = useLiveQuery(async () => {
-    const [times, expenses] = await Promise.all([db.times.where('projectId').equals(id).toArray(), db.expenses.where('projectId').equals(id).toArray()]);
-    return { times, expenses };
-  }, [id]);
   const satz = project.stundensatzCent;
-  const offen = abrechnung(daten?.times ?? [], daten?.expenses ?? [], satz, { status: 'offen' });
-  const fertig = abrechnung(daten?.times ?? [], daten?.expenses ?? [], satz, { status: 'abgerechnet' });
-  const offeneZeiten = (daten?.times ?? []).filter((t) => !t.abgerechnet);
-  const offeneAuslagen = (daten?.expenses ?? []).filter((e) => !e.abgerechnet);
+  const offen = abrechnung(times, expenses, satz, { status: 'offen' });
+  const fertig = abrechnung(times, expenses, satz, { status: 'abgerechnet' });
+  const offeneZeiten = times.filter((t) => !t.abgerechnet);
+  const offeneAuslagen = expenses.filter((e) => !e.abgerechnet);
   const nichtsOffen = offeneZeiten.length === 0 && offeneAuslagen.length === 0;
   const betrag = (b: ReturnType<typeof abrechnung>) => (b.summeCent === null ? `${fmtHours(b.minuten)} + ${fmtEuro(b.auslagenCent)}` : fmtEuro(b.summeCent));
 
   async function alleMarkieren() {
-    const frage =
-      `Alles Offene als abgerechnet markieren?\n\n${offeneZeiten.length} Stundeneinträge (${fmtHours(offen.minuten)}${offen.stundenCent !== null ? `, ${fmtEuro(offen.stundenCent)}` : ''})` +
-      `\n${offeneAuslagen.length} Auslagen (${fmtEuro(offen.auslagenCent)})` +
-      (offen.summeCent !== null ? `\nSumme: ${fmtEuro(offen.summeCent)}` : '');
+    const frage = offenFrage('Alles Offene als abgerechnet markieren?', offeneZeiten, offeneAuslagen, satz);
     if (!window.confirm(frage)) return;
     await db.transaction('rw', db.times, db.expenses, async () => {
       const now = Date.now();
@@ -228,7 +304,13 @@ function AbrechnungsKarte({ project }: { project: Project }) {
           </>
         )}
       </dl>
-      {satz === undefined && (
+      {project.status === 'abgeschlossen' && project.abgerechnet && !nichtsOffen && (
+        <p className="warnbox" role="alert" data-testid="teils-offen">
+          Baustelle ist als abgerechnet markiert, aber {fmtHours(offen.minuten)}
+          {offen.summeCent !== null ? ` / ${fmtEuro(offen.summeCent)}` : offen.auslagenCent > 0 ? ` / ${fmtEuro(offen.auslagenCent)} Auslagen` : ''} sind noch offen.
+        </p>
+      )}
+      {satz === undefined && offeneZeiten.length > 0 && (
         <p className="warnbox">
           Ohne Stundensatz lassen sich die Stunden nicht in Euro rechnen.{' '}
           <a className="inline-link" href={`#/p/${id}/bearbeiten`}>
@@ -246,5 +328,15 @@ function AbrechnungsKarte({ project }: { project: Project }) {
         </button>
       )}
     </section>
+  );
+}
+
+/** Rückfrage-Text mit Anzahl, Stunden und Betrag der offenen Einträge. */
+function offenFrage(titel: string, zeiten: TimeEntry[], auslagen: Expense[], satz: number | undefined): string {
+  const offen = abrechnung(zeiten, auslagen, satz);
+  return (
+    `${titel}\n\n${zeiten.length} Stundeneinträge (${fmtHours(offen.minuten)}${offen.stundenCent !== null ? `, ${fmtEuro(offen.stundenCent)}` : ''})` +
+    `\n${auslagen.length} Auslagen (${fmtEuro(offen.auslagenCent)})` +
+    (offen.summeCent !== null ? `\nSumme: ${fmtEuro(offen.summeCent)}` : '')
   );
 }
