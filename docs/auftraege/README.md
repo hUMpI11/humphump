@@ -24,6 +24,7 @@ Die Hauptsession hat das Gerüst angelegt (Schema, Vertragstypen, Routen, leere 
 | [N](N-auslagen-oberflaeche.md) | ui-designer | Auslagen mit Betrag und Beleg, Stundensatz, Abrechnung |
 | [O](O-skizze.md) | ui-designer | Skizze: Raster, Maßstab, Bemaßung, Lineal, Elektro-Symbole, Zoomen |
 | [P](P-elektro-bedienung.md) | ui-designer | Elektro-Fokus: Kataloge, Vorlagen, schlankere Bedienung |
+| [Q](Q-feinschliff.md) | ui-designer | Feinschliff 0.4.1: Abrechnung eindeutig, Aktionen als Liste, Foto aus der Übersicht |
 
 ## Für alle Aufträge gilt
 
