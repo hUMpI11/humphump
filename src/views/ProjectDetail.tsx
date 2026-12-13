@@ -92,7 +92,10 @@ function Overview({ project }: { project: Project }) {
     if (!files.length) return;
     setFotoStatus('laeuft');
     const r = await fotosSpeichern(id, files);
-    setFotoStatus(r.gespeichert > 0 ? 'ok' : 'fehler');
+    const ok = r.gespeichert > 0;
+    setFotoStatus(ok ? 'ok' : 'fehler');
+    // Die Bestätigung verschwindet von selbst; ein Fehler bleibt stehen, bis man es erneut versucht.
+    if (ok) window.setTimeout(() => setFotoStatus((s) => (s === 'ok' ? '' : s)), 4000);
   }
 
   /** Baustelle und alle offenen Einträge gemeinsam, damit sich die Anzeige nicht widerspricht. */
